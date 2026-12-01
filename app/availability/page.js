@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useSession, useProfile } from '@/lib/hooks';
-import { FEATURE_LABELS, VEHICLE_ROLES } from '@/lib/labels';
+import { BOOKING_ROLES, FEATURE_LABELS, VEHICLE_ROLES } from '@/lib/labels';
 import { formatDateTime, formatMoney } from '@/lib/format';
 
 export default function AvailabilityBoardPage() {
@@ -83,6 +83,7 @@ export default function AvailabilityBoardPage() {
 
   const typeName = (id) => types.find((t) => t.id === id)?.name || '';
   const canPost = profile && VEHICLE_ROLES.includes(profile.role);
+  const canOffer = profile && BOOKING_ROLES.includes(profile.role);
 
   async function cancelPost(id) {
     if (!window.confirm('Is post ko hatana hai?')) return;
@@ -225,9 +226,19 @@ export default function AvailabilityBoardPage() {
                       Hatayein
                     </button>
                   ) : (
-                    <button disabled className="btn-ghost" title="Chat Round 3 me aayega">
-                      Chat (jaldi)
-                    </button>
+                    <div className="flex flex-wrap gap-2">
+                      <Link href={`/messages/${it.driver_id}?availability=${it.id}`} className="btn-ghost">
+                        Chat
+                      </Link>
+                      {canOffer && (
+                        <Link
+                          href={`/bookings/new?offer=${it.driver_id}&vtype=${veh?.vehicle_type_id || ''}&from=${encodeURIComponent(it.from_city)}&to=${encodeURIComponent(it.to_city || '')}`}
+                          className="btn-primary"
+                        >
+                          Booking dein
+                        </Link>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>

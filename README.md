@@ -1,7 +1,8 @@
-# TaxiConnect India - Round 1 + 2
+# TaxiConnect India - Round 1 + 2 + 3
 
 Round 1: login (email + password), role chunna, profile aur KYC document upload, dashboard.
 Round 2: gaadi add karna (RC upload), khali gaadi post karna, khali gaadiyon ka board (filter ke saath).
+Round 3: booking post (rate + commission), driver accept, agent assign, trip start/complete, chat, payment account.
 
 ## Step 1: Zip kholo
 Zip ko extract karo. Andar `package.json`, `app`, `components`, `lib` jaisi files dikhengi.
@@ -65,3 +66,29 @@ Gaadi add karne aur khali gaadi post karne ke liye **Driver** account chahiye (a
 5. Driver account me **Khali Gaadi > Meri khali gaadi post karein** se post banao.
 6. Apne agent account me **Khali Gaadi** kholo. Driver ki post dikhni chahiye, filter bhi try karo.
 7. Galat test: driver ko approve hone se pehle post karne do. App ko saaf message dikhana chahiye.
+
+
+## Round 3 update kaise karein
+Round 2 jaisa hi: zip extract karo, saari files GitHub par dobara upload karo (same naam wali replace ho jayengi), Commit karo, Vercel khud redeploy karega. Naya SQL nahi chahiye.
+
+## Round 3 test kaise karein
+Aapke paas 2 account hone chahiye: **Agent** (jo aap pehle se use kar rahe ho) aur **Driver** (Round 2 me banaya, KYC approved, ek approved gaadi ke saath).
+
+**Pehle ek zaroori kaam (sirf agent ke liye):**
+1. Agent account me **Payment account** kholo aur apni UPI ID jodo.
+2. Supabase **Table Editor > payout_accounts** me us row ka `verified` = `true` karo.
+(Bina verified account ke commission wali booking assign nahi hoti.)
+
+**Test:**
+1. Agent: **Bookings > + Nayi booking**. Gaadi ka type wahi chuno jo driver ki approved gaadi ka hai. Rate 1200, commission 300 daalo. Total 1500 dikhna chahiye.
+2. Driver: **Bookings** kholo. Booking "Nayi bookings" me dikhni chahiye. Kholkar **Main yeh booking lunga** dabao.
+3. Agent: us booking ko kholo, driver ka request dikhega. **Assign karein** dabao.
+4. Dono: booking me **Chat** try karo.
+5. Driver: **Trip start karein**, phir **Trip poori hui**.
+
+**Galat tests (app ko rok dena chahiye):**
+- Alag type ki gaadi wala driver us booking ko dekh hi na paye.
+- Commission total ke 20% se zyada daalo: error aana chahiye.
+- Driver request kar de, uske baad agent rate badalne ki koshish kare: DB rok dega.
+
+**Khali gaadi se booking:** Agent **Khali Gaadi** board par kisi post par **Booking dein** dabaye. Booking form pehle se bhara milega aur wo booking sirf usi driver ko dikhegi.

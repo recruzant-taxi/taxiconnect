@@ -35,7 +35,9 @@ export default function Navbar() {
             <>
               <Link href="/dashboard" className={linkClass}>Home</Link>
               {isVehicleRole && <Link href="/vehicles" className={linkClass}>Gaadiyan</Link>}
+              <Link href="/bookings" className={linkClass}>Bookings</Link>
               <Link href="/availability" className={linkClass}>Khali Gaadi</Link>
+              <Link href="/messages" className={linkClass}>Chat</Link>
               <Link href="/profile" className={linkClass}>Profile</Link>
               <button onClick={logout} className="rounded-lg px-2.5 py-1.5 text-slate-500 hover:bg-slate-100">
                 Logout

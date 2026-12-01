@@ -10,32 +10,36 @@ import { ROLE_LABELS, KYC_LABELS, docTypesFor } from '@/lib/labels';
 // href null = abhi bana nahi (agle round me aayega)
 const MENU = {
   driver: [
+    { label: 'Naye bookings dekho', href: '/bookings' },
     { label: 'Meri gaadiyan', href: '/vehicles' },
     { label: 'Khali gaadi post karo', href: '/availability/new' },
-    { label: 'Khali gaadiyan board', href: '/availability' },
-    { label: 'Booking board', href: null },
+    { label: 'Chat', href: '/messages' },
   ],
   owner: [
+    { label: 'Naye bookings dekho', href: '/bookings' },
     { label: 'Meri gaadiyan', href: '/vehicles' },
     { label: 'Khali gaadi post karo', href: '/availability/new' },
-    { label: 'Khali gaadiyan board', href: '/availability' },
-    { label: 'Booking board', href: null },
+    { label: 'Chat', href: '/messages' },
   ],
   operator: [
+    { label: 'Booking post karo', href: '/bookings/new' },
+    { label: 'Bookings', href: '/bookings' },
     { label: 'Meri gaadiyan', href: '/vehicles' },
-    { label: 'Khali gaadi post karo', href: '/availability/new' },
     { label: 'Khali gaadiyan board', href: '/availability' },
-    { label: 'Booking post karo', href: null },
+    { label: 'Payment account (commission ke liye)', href: '/payout' },
+    { label: 'Chat', href: '/messages' },
   ],
   agent: [
+    { label: 'Booking post karo', href: '/bookings/new' },
+    { label: 'Meri bookings', href: '/bookings' },
     { label: 'Khali gaadiyan dekho', href: '/availability' },
-    { label: 'Booking post karo', href: null },
-    { label: 'Meri bookings', href: null },
+    { label: 'Payment account (commission ke liye)', href: '/payout' },
+    { label: 'Chat', href: '/messages' },
   ],
   admin: [
+    { label: 'Bookings', href: '/bookings' },
     { label: 'Khali gaadiyan dekho', href: '/availability' },
-    { label: 'KYC aur gaadi approvals', href: null },
-    { label: 'Disputes', href: null },
+    { label: 'KYC aur gaadi approvals (jaldi)', href: null },
   ],
 };
 

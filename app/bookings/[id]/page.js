@@ -1,0 +1,363 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { supabase } from '@/lib/supabase';
+import { useSession } from '@/lib/hooks';
+import { BOOKING_STATUS, FEATURE_LABELS } from '@/lib/labels';
+import { formatDateTime, formatMoney } from '@/lib/format';
+
+function Person({ p, fallback }) {
+  if (!p) return <span>{fallback}</span>;
+  return (
+    <span>
+      <b>{p.full_name}</b>
+      {p.company_name ? ` · ${p.company_name}` : ''}
+      {Number(p.rating_count) > 0 && (
+        <span className="ml-2 text-amber-600">★ {Number(p.rating_avg).toFixed(1)} ({p.rating_count})</span>
+      )}
+      {p.city && <span className="ml-2 text-slate-400">{p.city}</span>}
+    </span>
+  );
+}
+
+export default function BookingDetailPage() {
+  const { id } = useParams();
+  const router = useRouter();
+  const session = useSession();
+
+  const [d, setD] = useState(undefined);
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState(null);
+  const [pickVehicle, setPickVehicle] = useState('');
+  const [reqMessage, setReqMessage] = useState('');
+
+  useEffect(() => {
+    if (session === null) router.replace('/login');
+  }, [session, router]);
+
+  const load = useCallback(async () => {
+    if (!session || !id) return;
+    const me = session.user.id;
+
+    const { data: booking, error } = await supabase.from('bookings').select('*').eq('id', id).maybeSingle();
+    if (error) return setD({ error: error.message });
+    if (!booking) return setD({ notFound: true });
+
+    const [typeRes, agentRes, reqRes, privRes] = await Promise.all([
+      supabase.from('vehicle_types').select('id, name').eq('id', booking.vehicle_type_id).maybeSingle(),
+      supabase
+        .from('public_profiles')
+        .select('id, full_name, city, company_name, rating_avg, rating_count')
+        .eq('id', booking.agent_id)
+        .maybeSingle(),
+      supabase.from('booking_requests').select('*').eq('booking_id', id).order('created_at'),
+      supabase.from('booking_private').select('*').eq('booking_id', id).maybeSingle(),
+    ]);
+
+    const requests = reqRes.data || [];
+    const driverIds = [...new Set(requests.map((r) => r.driver_id))];
+    if (booking.assigned_driver_id && !driverIds.includes(booking.assigned_driver_id)) {
+      driverIds.push(booking.assigned_driver_id);
+    }
+    const vehicleIds = [...new Set(requests.map((r) => r.vehicle_id))];
+
+    const [dRes, vRes, avRes, myVRes] = await Promise.all([
+      driverIds.length
+        ? supabase
+            .from('public_profiles')
+            .select('id, full_name, city, rating_avg, rating_count')
+            .in('id', driverIds)
+        : Promise.resolve({ data: [] }),
+      vehicleIds.length
+        ? supabase.from('public_vehicles').select('id, vehicle_type_id, model_name, features').in('id', vehicleIds)
+        : Promise.resolve({ data: [] }),
+      booking.assigned_vehicle_id
+        ? supabase.from('vehicles').select('id, reg_number, model_name').eq('id', booking.assigned_vehicle_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+      supabase
+        .from('vehicles')
+        .select('id, reg_number, model_name, features, vehicle_type_id')
+        .eq('owner_id', me)
+        .eq('status', 'approved')
+        .eq('vehicle_type_id', booking.vehicle_type_id),
+    ]);
+
+    const required = booking.required_features || [];
+    const eligible = (myVRes.data || []).filter((v) => required.every((f) => (v.features || []).includes(f)));
+
+    setD({
+      booking,
+      typeName: typeRes.data?.name || '',
+      agent: agentRes.data,
+      requests,
+      drivers: Object.fromEntries((dRes.data || []).map((x) => [x.id, x])),
+      vehicles: Object.fromEntries((vRes.data || []).map((x) => [x.id, x])),
+      assignedVehicle: avRes.data,
+      priv: privRes.data,
+      eligible,
+    });
+    setPickVehicle((cur) => cur || (eligible.length === 1 ? eligible[0].id : ''));
+  }, [session, id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (session === undefined || (session && d === undefined)) {
+    return <p className="py-10 text-center text-slate-500">Load ho raha hai...</p>;
+  }
+  if (!session) return null;
+  if (d.error) return <div className="card text-sm text-red-700">{d.error}</div>;
+  if (d.notFound) {
+    return (
+      <div className="card space-y-3 text-sm text-slate-700">
+        <p>Yeh booking nahi mili, ya aapko isse dekhne ka haq nahi hai.</p>
+        <Link href="/bookings" className="btn-primary">Bookings par wapas</Link>
+      </div>
+    );
+  }
+
+  const me = session.user.id;
+  const { booking, typeName, agent, requests, drivers, vehicles, assignedVehicle, priv, eligible } = d;
+  const st = BOOKING_STATUS[booking.status] || BOOKING_STATUS.open;
+  const iAmAgent = booking.agent_id === me;
+  const iAmAssignedDriver = booking.assigned_driver_id === me;
+  const myRequest = requests.find((r) => r.driver_id === me);
+  const pct = booking.total_amount > 0 ? (Number(booking.commission) / Number(booking.total_amount)) * 100 : 0;
+  const assignedDriver = booking.assigned_driver_id ? drivers[booking.assigned_driver_id] : null;
+
+  async function run(key, fn, okText) {
+    setBusy(key);
+    setMsg(null);
+    const { error } = await fn();
+    setBusy('');
+    if (error) {
+      setMsg({ type: 'err', text: error.message });
+      return;
+    }
+    if (okText) setMsg({ type: 'ok', text: okText });
+    await load();
+  }
+
+  const sendRequest = () =>
+    run(
+      'request',
+      () =>
+        supabase.from('booking_requests').insert({
+          booking_id: id,
+          driver_id: me,
+          vehicle_id: pickVehicle,
+          message: reqMessage.trim() || null,
+        }),
+      'Aapka request agent ko bhej diya gaya.'
+    );
+  const withdraw = (requestId) =>
+    run('withdraw', () => supabase.from('booking_requests').delete().eq('id', requestId), 'Request wapas le li.');
+  const assign = (requestId) => {
+    if (!window.confirm('Is driver ko booking assign karni hai?')) return Promise.resolve();
+    return run('assign', () => supabase.rpc('assign_booking', { p_request_id: requestId }), 'Booking assign ho gayi.');
+  };
+  const setStatus = (status, okText, confirmText) => {
+    if (confirmText && !window.confirm(confirmText)) return Promise.resolve();
+    return run('status', () => supabase.rpc('set_booking_status', { p_booking: id, p_status: status }), okText);
+  };
+
+  return (
+    <div className="space-y-4">
+      <Link href="/bookings" className="text-sm text-brand">← Bookings</Link>
+
+      <div className="card">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-800">
+              {booking.from_city} → {booking.to_city}
+            </h1>
+            <p className="text-sm text-slate-600">
+              {typeName} · {formatDateTime(booking.pickup_time)}
+              {booking.trip_days > 1 ? ` · ${booking.trip_days} din` : ''}
+            </p>
+          </div>
+          <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${st.cls}`}>{st.text}</span>
+        </div>
+
+        {booking.required_features?.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {booking.required_features.map((k) => (
+              <span key={k} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600">
+                {FEATURE_LABELS[k] || k}
+              </span>
+            ))}
+          </div>
+        )}
+        {booking.pickup_address && <p className="mt-2 text-sm text-slate-600">Pickup: {booking.pickup_address}</p>}
+        {booking.note && <p className="mt-1 text-sm text-slate-500">{booking.note}</p>}
+
+        <div className="mt-4 rounded-xl bg-slate-50 p-3 text-sm">
+          <div className="flex justify-between"><span className="text-slate-600">Driver ka rate</span><b>{formatMoney(booking.driver_rate)}</b></div>
+          <div className="flex justify-between"><span className="text-slate-600">Commission</span><b>{formatMoney(booking.commission)} <span className="font-normal text-slate-400">({pct.toFixed(0)}%)</span></b></div>
+          <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-base"><span className="font-semibold">Total</span><b className="text-brand">{formatMoney(booking.total_amount)}</b></div>
+        </div>
+      </div>
+
+      {msg && (
+        <p className={`rounded-lg px-3 py-2 text-sm ${msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+          {msg.text}
+        </p>
+      )}
+
+      {!iAmAgent && (
+        <div className="card text-sm">
+          <p className="text-slate-500">Agent</p>
+          <p className="mt-1"><Person p={agent} fallback="Agent" /></p>
+          <Link href={`/messages/${booking.agent_id}?booking=${booking.id}`} className="btn-ghost mt-3">
+            Agent se chat karein
+          </Link>
+        </div>
+      )}
+
+      {/* Driver ka hissa */}
+      {!iAmAgent && booking.status === 'open' && !myRequest && (
+        <div className="card space-y-3">
+          <h2 className="font-semibold text-slate-800">Yeh booking lena chahte hain?</h2>
+          {eligible.length === 0 ? (
+            <p className="text-sm text-amber-800">
+              Aapke paas is booking ke liye match karti approved gaadi nahi hai ({typeName}
+              {booking.required_features?.length ? ' aur zaroori suvidhayen' : ''}).{' '}
+              <Link href="/vehicles" className="font-semibold underline">Meri gaadiyan</Link>
+            </p>
+          ) : (
+            <>
+              {eligible.length > 1 && (
+                <div>
+                  <label className="label" htmlFor="pv">Kaun si gaadi se?</label>
+                  <select id="pv" className="input" value={pickVehicle} onChange={(e) => setPickVehicle(e.target.value)}>
+                    <option value="">Chunein...</option>
+                    {eligible.map((v) => (
+                      <option key={v.id} value={v.id}>{v.reg_number}{v.model_name ? ` - ${v.model_name}` : ''}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              {eligible.length === 1 && (
+                <p className="text-sm text-slate-600">Gaadi: <b>{eligible[0].reg_number}</b></p>
+              )}
+              <input
+                className="input"
+                placeholder="Agent ke liye chhota message (optional)"
+                value={reqMessage}
+                onChange={(e) => setReqMessage(e.target.value)}
+              />
+              <p className="text-xs text-slate-500">
+                Commission {formatMoney(booking.commission)} assign hone ke baad agent ko dena hoga.
+              </p>
+              <button disabled={busy === 'request' || !pickVehicle} onClick={sendRequest} className="btn-primary w-full">
+                {busy === 'request' ? 'Bhej raha hai...' : 'Main yeh booking lunga'}
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
+      {!iAmAgent && myRequest && booking.status === 'open' && (
+        <div className="card text-sm">
+          <p className="text-green-700">Aapka request bhej diya gaya hai. Agent ke assign karne ka intezaar karein.</p>
+          <button onClick={() => withdraw(myRequest.id)} disabled={busy === 'withdraw'} className="btn-ghost mt-3">
+            Request wapas lein
+          </button>
+        </div>
+      )}
+
+      {!iAmAgent && !iAmAssignedDriver && myRequest && booking.status !== 'open' && (
+        <div className="card text-sm text-slate-600">Yeh booking kisi aur driver ko assign ho gayi ya band ho gayi.</div>
+      )}
+
+      {/* Agent ka hissa: requests */}
+      {iAmAgent && booking.status === 'open' && (
+        <div className="space-y-3">
+          <h2 className="text-lg font-bold text-slate-800">
+            Drivers ke requests <span className="text-sm font-normal text-slate-400">({requests.length})</span>
+          </h2>
+          {requests.length === 0 && (
+            <div className="card text-center text-sm text-slate-500">Abhi kisi driver ne accept nahi kiya.</div>
+          )}
+          {requests.map((r) => {
+            const v = vehicles[r.vehicle_id];
+            return (
+              <div key={r.id} className="card text-sm">
+                <p><Person p={drivers[r.driver_id]} fallback="Driver" /></p>
+                {v && (
+                  <p className="mt-1 text-slate-600">
+                    {typeName}{v.model_name ? ` · ${v.model_name}` : ''}
+                    {v.features?.length > 0 && ` · ${v.features.map((k) => FEATURE_LABELS[k] || k).join(', ')}`}
+                  </p>
+                )}
+                {r.message && <p className="mt-1 text-slate-500">“{r.message}”</p>}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Link href={`/messages/${r.driver_id}?booking=${booking.id}`} className="btn-ghost">Chat</Link>
+                  <button onClick={() => assign(r.id)} disabled={busy === 'assign'} className="btn-primary">
+                    {busy === 'assign' ? 'Ruko...' : 'Assign karein'}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Assign hone ke baad */}
+      {['assigned', 'started', 'completed'].includes(booking.status) && (iAmAgent || iAmAssignedDriver) && (
+        <div className="card space-y-2 text-sm">
+          <h2 className="font-semibold text-slate-800">Assign hua driver aur gaadi</h2>
+          <p><Person p={assignedDriver} fallback="Driver" /></p>
+          {assignedVehicle && (
+            <p className="text-slate-600">
+              Gaadi: <b>{assignedVehicle.reg_number}</b>{assignedVehicle.model_name ? ` · ${assignedVehicle.model_name}` : ''}
+            </p>
+          )}
+          {priv && (priv.customer_name || priv.customer_phone) && (
+            <div className="rounded-xl bg-slate-50 p-3">
+              <p className="text-xs text-slate-500">Customer</p>
+              <p className="font-medium">{priv.customer_name || '—'}</p>
+              {priv.customer_phone && <p className="text-slate-700">+{priv.customer_phone}</p>}
+            </div>
+          )}
+          <Link
+            href={`/messages/${iAmAgent ? booking.assigned_driver_id : booking.agent_id}?booking=${booking.id}`}
+            className="btn-ghost"
+          >
+            Chat karein
+          </Link>
+        </div>
+      )}
+
+      {/* Status buttons */}
+      <div className="flex flex-wrap gap-2">
+        {iAmAssignedDriver && booking.status === 'assigned' && (
+          <button onClick={() => setStatus('started', 'Trip start ho gayi.')} disabled={busy === 'status'} className="btn-primary">
+            Trip start karein
+          </button>
+        )}
+        {(iAmAgent || iAmAssignedDriver) && booking.status === 'started' && (
+          <button
+            onClick={() => setStatus('completed', 'Trip poori ho gayi.', 'Trip poori ho gayi?')}
+            disabled={busy === 'status'}
+            className="btn-primary"
+          >
+            Trip poori hui
+          </button>
+        )}
+        {iAmAgent && ['open', 'assigned'].includes(booking.status) && (
+          <button
+            onClick={() => setStatus('cancelled', 'Booking cancel ho gayi.', 'Booking cancel karni hai?')}
+            disabled={busy === 'status'}
+            className="btn-ghost text-red-600"
+          >
+            Booking cancel karein
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
