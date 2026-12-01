@@ -1,6 +1,7 @@
-# TaxiConnect India - Round 1
+# TaxiConnect India - Round 1 + 2
 
-Is round me: login (email + password), role chunna, profile aur KYC document upload, dashboard.
+Round 1: login (email + password), role chunna, profile aur KYC document upload, dashboard.
+Round 2: gaadi add karna (RC upload), khali gaadi post karna, khali gaadiyon ka board (filter ke saath).
 
 ## Step 1: Zip kholo
 Zip ko extract karo. Andar `package.json`, `app`, `components`, `lib` jaisi files dikhengi.
@@ -46,3 +47,21 @@ Apne email se signup karne ke baad Supabase SQL Editor me chalao:
 - Build fail: Vercel ka error text copy karke bhejo.
 - "Supabase ki keys nahi mili": Step 4 ke Environment Variables dobara check karo, phir **Redeploy** karo.
 - "Profile load nahi hui": Supabase me database SQL setup chala hona chahiye.
+
+
+## Round 2 update kaise karein (Round 1 pehle se chal raha ho to)
+1. Naye zip ko extract karo.
+2. GitHub repo me **Add file > Upload files** se saari files dobara daalo (same naam wali files replace ho jayengi).
+3. Commit karo. Vercel apne aap naya version bana dega (1-2 minute).
+4. Naya SQL ya naya setting kuch nahi chahiye.
+
+## Round 2 test kaise karein
+Gaadi add karne aur khali gaadi post karne ke liye **Driver** account chahiye (aapka agent account sirf board dekh sakta hai).
+
+1. Doosre browser ya incognito window me naye email se **Driver** account banao.
+2. Profile + documents upload karo. Supabase **Table Editor > profiles** me us driver ki `kyc_status` = `approved` karo.
+3. Driver account me **Gaadiyan > Gaadi add karein**: type, number, RC upload karo.
+4. Supabase **Table Editor > vehicles** me us gaadi ka `status` = `approved` karo.
+5. Driver account me **Khali Gaadi > Meri khali gaadi post karein** se post banao.
+6. Apne agent account me **Khali Gaadi** kholo. Driver ki post dikhni chahiye, filter bhi try karo.
+7. Galat test: driver ko approve hone se pehle post karne do. App ko saaf message dikhana chahiye.

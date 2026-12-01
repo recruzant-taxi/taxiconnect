@@ -7,12 +7,36 @@ import { supabase } from '@/lib/supabase';
 import { useSession, useProfile } from '@/lib/hooks';
 import { ROLE_LABELS, KYC_LABELS, docTypesFor } from '@/lib/labels';
 
-const COMING_SOON = {
-  driver: ['Meri gaadiyan', 'Khali gaadi post karo', 'Booking board'],
-  owner: ['Meri gaadiyan', 'Khali gaadi post karo', 'Booking board'],
-  operator: ['Meri gaadiyan', 'Booking post karo', 'Booking board'],
-  agent: ['Booking post karo', 'Khali gaadiyan dekho', 'Meri bookings'],
-  admin: ['KYC approvals', 'Gaadi approvals', 'Disputes'],
+// href null = abhi bana nahi (agle round me aayega)
+const MENU = {
+  driver: [
+    { label: 'Meri gaadiyan', href: '/vehicles' },
+    { label: 'Khali gaadi post karo', href: '/availability/new' },
+    { label: 'Khali gaadiyan board', href: '/availability' },
+    { label: 'Booking board', href: null },
+  ],
+  owner: [
+    { label: 'Meri gaadiyan', href: '/vehicles' },
+    { label: 'Khali gaadi post karo', href: '/availability/new' },
+    { label: 'Khali gaadiyan board', href: '/availability' },
+    { label: 'Booking board', href: null },
+  ],
+  operator: [
+    { label: 'Meri gaadiyan', href: '/vehicles' },
+    { label: 'Khali gaadi post karo', href: '/availability/new' },
+    { label: 'Khali gaadiyan board', href: '/availability' },
+    { label: 'Booking post karo', href: null },
+  ],
+  agent: [
+    { label: 'Khali gaadiyan dekho', href: '/availability' },
+    { label: 'Booking post karo', href: null },
+    { label: 'Meri bookings', href: null },
+  ],
+  admin: [
+    { label: 'Khali gaadiyan dekho', href: '/availability' },
+    { label: 'KYC aur gaadi approvals', href: null },
+    { label: 'Disputes', href: null },
+  ],
 };
 
 function daysLeft(dateString) {
@@ -84,7 +108,7 @@ export default function DashboardPage() {
     planText = 'Aapka trial ya plan khatam ho chuka hai.';
   }
 
-  const soon = COMING_SOON[profile.role] || [];
+  const menu = MENU[profile.role] || [];
 
   return (
     <div className="space-y-4">
@@ -129,17 +153,29 @@ export default function DashboardPage() {
       </div>
 
       <div className="card">
-        <h2 className="font-semibold text-slate-800">Jaldi aane wale features</h2>
+        <h2 className="font-semibold text-slate-800">Aap kya karna chahte hain?</h2>
         <ul className="mt-2 space-y-2">
-          {soon.map((item) => (
-            <li
-              key={item}
-              className="flex items-center justify-between rounded-xl border border-dashed border-slate-300 px-3 py-2 text-sm text-slate-500"
-            >
-              <span>{item}</span>
-              <span className="text-xs">Jaldi</span>
-            </li>
-          ))}
+          {menu.map((item) =>
+            item.href ? (
+              <li key={item.label}>
+                <Link
+                  href={item.href}
+                  className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
+                >
+                  <span>{item.label}</span>
+                  <span className="text-brand">→</span>
+                </Link>
+              </li>
+            ) : (
+              <li
+                key={item.label}
+                className="flex items-center justify-between rounded-xl border border-dashed border-slate-300 px-3 py-2.5 text-sm text-slate-500"
+              >
+                <span>{item.label}</span>
+                <span className="text-xs">Jaldi</span>
+              </li>
+            )
+          )}
         </ul>
       </div>
     </div>
