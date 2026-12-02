@@ -1,8 +1,9 @@
-# TaxiConnect India - Round 1 + 2 + 3
+# TaxiConnect India - Round 1 to 4
 
 Round 1: login (email + password), role chunna, profile aur KYC document upload, dashboard.
 Round 2: gaadi add karna (RC upload), khali gaadi post karna, khali gaadiyon ka board (filter ke saath).
 Round 3: booking post (rate + commission), driver accept, agent assign, trip start/complete, chat, payment account.
+Round 4: free Trip Bill / GST Invoice maker (English PDF, duty slip + toll receipts merged into one PDF, share link), phone number after assign, install-as-app (PWA).
 
 ## Step 1: Zip kholo
 Zip ko extract karo. Andar `package.json`, `app`, `components`, `lib` jaisi files dikhengi.
@@ -92,3 +93,24 @@ Aapke paas 2 account hone chahiye: **Agent** (jo aap pehle se use kar rahe ho) a
 - Driver request kar de, uske baad agent rate badalne ki koshish kare: DB rok dega.
 
 **Khali gaadi se booking:** Agent **Khali Gaadi** board par kisi post par **Booking dein** dabaye. Booking form pehle se bhara milega aur wo booking sirf usi driver ko dikhegi.
+
+
+## Round 4 update kaise karein
+1. **Pehle database:** Supabase SQL Editor me `taxiconnect_round4_invoice_setup.sql` ka poora text paste karke **Run** karo (sirf ek baar).
+2. Naye zip ki saari files GitHub par dobara upload karo (same naam wali replace ho jayengi) aur Commit karo.
+   Naya package (`pdf-lib`) Vercel khud install kar lega.
+3. Vercel ka naya deploy poora hone do (2-3 minute).
+
+## Round 4 test kaise karein
+**Invoice (kisi bhi account se, KYC ki zaroorat nahi):**
+1. Menu me **Invoices > Business profile** bharo. Pehle bina GST ke try karo (Trip Bill banega).
+2. **+ New**: customer, trip, charges bharo (quick buttons se base fare, extra km, toll jaise charges jodo).
+3. Bill banne ke baad: **Add a document** se toll slip ki photo ya PDF jodo.
+4. **Duty slip** wala box tick rakho. **Download merged PDF** dabao. PDF me order hoga: Invoice, Duty slip, Annexure 1, 2...
+5. **Share PDF** (mobile par seedha WhatsApp) aur **Send on WhatsApp** (link). Link ko incognito window me kholkar dekho, bina login ke bill dikhna chahiye.
+6. Business profile me **GST registered** tick karke (GSTIN ke saath) doosra bill banao. GST rate 5%, CGST+SGST aur IGST dono test karo (customer ka state badal kar).
+7. **Cancel invoice** dabao: PDF par CANCELLED watermark aana chahiye.
+
+**Phone number:** Round 3 ki tarah booking assign karo. Assign ke baad booking page par **Show contact number** dikhega, aur **Create invoice / bill** ka button bhi.
+
+**App install:** Android Chrome me site kholo, Home par **Install app** button aayega. iPhone Safari me Share > Add to Home Screen.

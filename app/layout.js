@@ -1,10 +1,21 @@
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import ConfigWarning from '@/components/ConfigWarning';
+import PwaRegister from '@/components/PwaRegister';
 
 export const metadata = {
   title: 'TaxiConnect India',
-  description: 'Taxi agents, drivers aur operators ke liye B2B intercity taxi marketplace',
+  description: 'B2B taxi marketplace and free taxi invoice maker for drivers, operators and travel agents',
+  manifest: '/manifest.webmanifest',
+  icons: {
+    icon: '/icon-192.png',
+    apple: '/apple-touch-icon.png',
+  },
+  appleWebApp: {
+    capable: true,
+    title: 'TaxiConnect',
+    statusBarStyle: 'default',
+  },
 };
 
 export const viewport = {
@@ -17,6 +28,7 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en-IN">
       <body>
+        <PwaRegister />
         <Navbar />
         <ConfigWarning />
         <main className="mx-auto w-full max-w-3xl px-4 py-6">{children}</main>

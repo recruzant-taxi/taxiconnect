@@ -1,0 +1,315 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useParams, useRouter } from 'next/navigation';
+import { supabase } from '@/lib/supabase';
+import { useSession } from '@/lib/hooks';
+import { UUID_RE } from '@/lib/labels';
+import { ATTACHMENT_LABELS, formatINR, isLatinText } from '@/lib/invoiceCalc';
+import { imageToJpegBlob, downloadBytes, sharePdf, whatsappShareLink } from '@/lib/fileTools';
+import InvoiceSummary from '@/components/InvoiceSummary';
+
+const MAX_FILE_MB = 8;
+const ALLOWED = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+
+export default function InvoiceDetailPage() {
+  const { id } = useParams();
+  const router = useRouter();
+  const session = useSession();
+
+  const [inv, setInv] = useState(undefined);
+  const [selected, setSelected] = useState({});
+  const [paidInput, setPaidInput] = useState('');
+  const [label, setLabel] = useState(ATTACHMENT_LABELS[0]);
+  const [customLabel, setCustomLabel] = useState('');
+  const [busy, setBusy] = useState('');
+  const [msg, setMsg] = useState(null);
+  const [fileKey, setFileKey] = useState(0);
+
+  useEffect(() => {
+    if (session === null) router.replace('/login');
+  }, [session, router]);
+
+  const load = useCallback(async () => {
+    if (!session || !id) return;
+    if (!UUID_RE.test(id)) return setInv({ notFound: true });
+    const { data, error } = await supabase.from('invoices').select('*').eq('id', id).maybeSingle();
+    if (error) return setInv({ error: error.message });
+    if (!data) return setInv({ notFound: true });
+    setInv(data);
+    setPaidInput(String(Number(data.amount_paid || 0) || ''));
+  }, [session, id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (session === undefined || (session && inv === undefined)) {
+    return <p className="py-10 text-center text-slate-500">Loading...</p>;
+  }
+  if (!session) return null;
+  if (inv.error) return <div className="card text-sm text-red-700">{inv.error}</div>;
+  if (inv.notFound) {
+    return (
+      <div className="card space-y-3 text-sm text-slate-700">
+        <p>This invoice was not found.</p>
+        <Link href="/invoices" className="btn-primary">Back to invoices</Link>
+      </div>
+    );
+  }
+
+  const attachments = Array.isArray(inv.attachments) ? inv.attachments : [];
+  const cancelled = inv.status === 'cancelled';
+  const shareUrl = typeof window !== 'undefined' ? `${window.location.origin}/bill/${inv.share_token}` : '';
+  const kindName = inv.doc_type === 'tax_invoice' ? 'Tax Invoice' : 'Trip Bill';
+
+  async function updateInvoice(patch, okText) {
+    const { error } = await supabase.from('invoices').update(patch).eq('id', inv.id);
+    if (error) {
+      setMsg({ type: 'err', text: error.message });
+      return false;
+    }
+    if (okText) setMsg({ type: 'ok', text: okText });
+    await load();
+    return true;
+  }
+
+  async function savePayment(amount) {
+    const n = Number(amount);
+    if (Number.isNaN(n) || n < 0) return setMsg({ type: 'err', text: 'Enter a valid amount.' });
+    if (n > Number(inv.grand_total)) return setMsg({ type: 'err', text: 'Amount cannot be more than the invoice total.' });
+    setBusy('pay');
+    await updateInvoice({ amount_paid: n }, 'Payment updated.');
+    setBusy('');
+  }
+
+  async function cancelInvoice() {
+    if (!window.confirm('Cancel this invoice? It will stay in your records marked as CANCELLED.')) return;
+    setBusy('cancel');
+    await updateInvoice({ status: 'cancelled' }, 'Invoice cancelled.');
+    setBusy('');
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setMsg({ type: 'ok', text: 'Link copied.' });
+    } catch {
+      window.prompt('Copy this link:', shareUrl);
+    }
+  }
+
+  async function addDocument(file) {
+    if (!file) return;
+    setMsg(null);
+    const finalLabel = (customLabel.trim() || label).slice(0, 60);
+    if (!isLatinText(finalLabel)) return setMsg({ type: 'err', text: 'Document label must use English letters.' });
+    if (!ALLOWED.includes(file.type)) return setMsg({ type: 'err', text: 'Upload a JPG, PNG, WEBP or PDF file.' });
+    if (file.size > MAX_FILE_MB * 1024 * 1024) return setMsg({ type: 'err', text: `File must be smaller than ${MAX_FILE_MB} MB.` });
+    if (attachments.length >= 12) return setMsg({ type: 'err', text: 'You can attach up to 12 documents.' });
+
+    setBusy('upload');
+    try {
+      const isPdf = file.type === 'application/pdf';
+      const body = isPdf ? file : await imageToJpegBlob(file);
+      const path = `${session.user.id}/${inv.id}/${Date.now()}-${Math.floor(Math.random() * 1000)}.${isPdf ? 'pdf' : 'jpg'}`;
+      const { error: upErr } = await supabase.storage
+        .from('invoice-docs')
+        .upload(path, body, { contentType: isPdf ? 'application/pdf' : 'image/jpeg' });
+      if (upErr) throw upErr;
+
+      const next = [...attachments, { id: path, label: finalLabel, path, kind: isPdf ? 'pdf' : 'image' }];
+      const ok = await updateInvoice({ attachments: next }, 'Document added.');
+      if (!ok) await supabase.storage.from('invoice-docs').remove([path]);
+      setCustomLabel('');
+      setFileKey((k) => k + 1);
+    } catch (e) {
+      setMsg({ type: 'err', text: e.message || 'Upload failed.' });
+    }
+    setBusy('');
+  }
+
+  async function removeDocument(att) {
+    if (!window.confirm(`Remove "${att.label}"?`)) return;
+    setBusy('remove');
+    const next = attachments.filter((a) => a.path !== att.path);
+    const ok = await updateInvoice({ attachments: next }, 'Document removed.');
+    if (ok) await supabase.storage.from('invoice-docs').remove([att.path]);
+    setBusy('');
+  }
+
+  async function moveDocument(index, dir) {
+    const j = index + dir;
+    if (j < 0 || j >= attachments.length) return;
+    const next = [...attachments];
+    [next[index], next[j]] = [next[j], next[index]];
+    await updateInvoice({ attachments: next });
+  }
+
+  async function buildPdf() {
+    const chosen = attachments.filter((a) => selected[a.path] !== false);
+    const loaded = [];
+    for (const a of chosen) {
+      const { data, error } = await supabase.storage.from('invoice-docs').download(a.path);
+      if (error) throw new Error(`Could not load "${a.label}": ${error.message}`);
+      loaded.push({ label: a.label, kind: a.kind, bytes: new Uint8Array(await data.arrayBuffer()) });
+    }
+    const { generateMergedPdf, pdfFileName } = await import('@/lib/invoicePdf');
+    const bytes = await generateMergedPdf({ invoice: inv, includeDutySlip: inv.include_duty_slip, attachments: loaded });
+    return { bytes, name: pdfFileName(inv) };
+  }
+
+  async function downloadPdf() {
+    setBusy('pdf');
+    setMsg(null);
+    try {
+      const { bytes, name } = await buildPdf();
+      downloadBytes(bytes, name);
+    } catch (e) {
+      setMsg({ type: 'err', text: e.message || 'Could not create the PDF.' });
+    }
+    setBusy('');
+  }
+
+  async function shareMergedPdf() {
+    setBusy('share');
+    setMsg(null);
+    try {
+      const { bytes, name } = await buildPdf();
+      const result = await sharePdf(bytes, name, `${kindName} ${inv.invoice_no}`, `${kindName} ${inv.invoice_no} from ${inv.seller?.business_name || ''}`);
+      if (result === 'downloaded') setMsg({ type: 'ok', text: 'PDF downloaded. You can attach it in WhatsApp or email.' });
+    } catch (e) {
+      setMsg({ type: 'err', text: e.message || 'Could not create the PDF.' });
+    }
+    setBusy('');
+  }
+
+  const waText = `${kindName} ${inv.invoice_no} from ${inv.seller?.business_name || ''}\nAmount: Rs. ${formatINR(inv.grand_total)}\nView / download: ${shareUrl}`;
+
+  return (
+    <div className="space-y-4">
+      <Link href="/invoices" className="text-sm text-brand">← All invoices</Link>
+
+      <InvoiceSummary invoice={inv} />
+
+      {msg && (
+        <p className={`rounded-lg px-3 py-2 text-sm ${msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
+          {msg.text}
+        </p>
+      )}
+
+      {/* PDF + merge */}
+      <div className="card space-y-4">
+        <div>
+          <h2 className="font-semibold text-slate-800">PDF and supporting documents</h2>
+          <p className="text-xs text-slate-500">
+            Tick what you want in the final PDF. The invoice is always first, then the documents in the order below.
+          </p>
+        </div>
+
+        <ul className="space-y-2 text-sm">
+          <li className="flex items-center gap-3 rounded-xl border border-slate-200 px-3 py-2">
+            <input type="checkbox" checked disabled />
+            <span className="flex-1 font-medium">{kindName} {inv.invoice_no}</span>
+          </li>
+          <li className="flex items-center gap-3 rounded-xl border border-slate-200 px-3 py-2">
+            <input
+              type="checkbox"
+              checked={inv.include_duty_slip}
+              onChange={(e) => updateInvoice({ include_duty_slip: e.target.checked })}
+            />
+            <span className="flex-1">
+              <span className="font-medium">Duty slip / trip sheet</span>
+              <span className="block text-xs text-slate-500">Made automatically from the trip details</span>
+            </span>
+          </li>
+          {attachments.map((a, i) => (
+            <li key={a.path} className="flex items-center gap-3 rounded-xl border border-slate-200 px-3 py-2">
+              <input
+                type="checkbox"
+                checked={selected[a.path] !== false}
+                onChange={(e) => setSelected((s) => ({ ...s, [a.path]: e.target.checked }))}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{a.label}</span>
+                <span className="text-xs text-slate-500">{a.kind === 'pdf' ? 'PDF' : 'Photo'} · Annexure {i + 1}</span>
+              </span>
+              <button type="button" onClick={() => moveDocument(i, -1)} disabled={i === 0} className="px-1 text-slate-500 disabled:opacity-30" aria-label="Move up">↑</button>
+              <button type="button" onClick={() => moveDocument(i, 1)} disabled={i === attachments.length - 1} className="px-1 text-slate-500 disabled:opacity-30" aria-label="Move down">↓</button>
+              <button type="button" onClick={() => removeDocument(a)} className="px-1 text-xs font-semibold text-red-600">Remove</button>
+            </li>
+          ))}
+        </ul>
+
+        <div className="rounded-xl bg-slate-50 p-3">
+          <p className="mb-2 text-sm font-medium text-slate-700">Add a document (toll slip, parking, permit...)</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <select className="input" value={label} onChange={(e) => setLabel(e.target.value)}>
+              {ATTACHMENT_LABELS.map((l) => (<option key={l}>{l}</option>))}
+            </select>
+            <input className="input" placeholder="Or custom label (optional)" value={customLabel} onChange={(e) => setCustomLabel(e.target.value)} />
+          </div>
+          <input
+            key={fileKey}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,application/pdf"
+            disabled={busy === 'upload'}
+            onChange={(e) => { addDocument(e.target.files?.[0]); }}
+            className="mt-2 block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-light file:px-3 file:py-2 file:text-sm file:font-semibold file:text-brand"
+          />
+          {busy === 'upload' && <p className="mt-1 text-xs text-slate-500">Uploading...</p>}
+          <p className="mt-1 text-xs text-slate-500">Photos are shrunk automatically. Maximum {MAX_FILE_MB} MB per file.</p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button onClick={downloadPdf} disabled={busy === 'pdf' || busy === 'share'} className="btn-primary">
+            {busy === 'pdf' ? 'Preparing PDF...' : 'Download merged PDF'}
+          </button>
+          <button onClick={shareMergedPdf} disabled={busy === 'pdf' || busy === 'share'} className="btn-accent">
+            {busy === 'share' ? 'Preparing...' : 'Share PDF'}
+          </button>
+        </div>
+      </div>
+
+      {/* Payment */}
+      {!cancelled && (
+        <div className="card space-y-3">
+          <h2 className="font-semibold text-slate-800">Payment received</h2>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-[140px] flex-1">
+              <label className="label" htmlFor="paid">Amount received (Rs.)</label>
+              <input id="paid" type="number" min="0" step="any" className="input" value={paidInput} onChange={(e) => setPaidInput(e.target.value)} />
+            </div>
+            <button onClick={() => savePayment(paidInput === '' ? 0 : paidInput)} disabled={busy === 'pay'} className="btn-primary">Save</button>
+            <button onClick={() => savePayment(inv.grand_total)} disabled={busy === 'pay'} className="btn-ghost">Mark fully paid</button>
+          </div>
+        </div>
+      )}
+
+      {/* Share link */}
+      <div className="card space-y-3">
+        <div>
+          <h2 className="font-semibold text-slate-800">Customer link</h2>
+          <p className="text-xs text-slate-500">
+            Anyone with this link can view and download the invoice (and duty slip). Your uploaded documents stay private;
+            use "Share PDF" above to send them.
+          </p>
+        </div>
+        <input className="input" readOnly value={shareUrl} onFocus={(e) => e.target.select()} />
+        <div className="flex flex-wrap gap-2">
+          <button onClick={copyLink} className="btn-ghost">Copy link</button>
+          <a href={whatsappShareLink(waText)} target="_blank" rel="noreferrer" className="btn-primary">Send on WhatsApp</a>
+        </div>
+      </div>
+
+      {/* Other actions */}
+      <div className="flex flex-wrap gap-2">
+        <Link href={`/invoices/new?copy=${inv.id}`} className="btn-ghost">Duplicate as new</Link>
+        {!cancelled && (
+          <button onClick={cancelInvoice} disabled={busy === 'cancel'} className="btn-ghost text-red-600">Cancel invoice</button>
+        )}
+      </div>
+    </div>
+  );
+}

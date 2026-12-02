@@ -1,0 +1,15 @@
+{
+  "name": "TaxiConnect India",
+  "short_name": "TaxiConnect",
+  "description": "B2B taxi marketplace and free taxi invoice maker for drivers, operators and travel agents",
+  "start_url": "/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0B3A8F",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

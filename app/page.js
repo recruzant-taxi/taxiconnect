@@ -4,8 +4,13 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/hooks';
+import InstallPrompt from '@/components/InstallPrompt';
 
 const FEATURES = [
+  {
+    title: 'Free taxi invoice maker',
+    text: 'GST invoices and trip bills in English, with duty slip and toll receipts merged into one PDF. Share on WhatsApp.',
+  },
   {
     title: 'Booking post karo',
     text: 'Agent apni booking rate aur commission ke saath daalta hai, driver seedha accept karta hai.',
@@ -52,6 +57,8 @@ export default function Home() {
         </div>
         <p className="mt-4 text-sm text-blue-200">3 mahine free trial, mahine me 5 rides.</p>
       </section>
+
+      <div className="mt-6"><InstallPrompt /></div>
 
       <section className="mt-6 grid gap-4 sm:grid-cols-2">
         {FEATURES.map((f) => (

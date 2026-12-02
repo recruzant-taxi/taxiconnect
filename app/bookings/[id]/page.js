@@ -32,6 +32,7 @@ export default function BookingDetailPage() {
   const [msg, setMsg] = useState(null);
   const [pickVehicle, setPickVehicle] = useState('');
   const [reqMessage, setReqMessage] = useState('');
+  const [phone, setPhone] = useState(null);
 
   useEffect(() => {
     if (session === null) router.replace('/login');
@@ -139,6 +140,20 @@ export default function BookingDetailPage() {
     }
     if (okText) setMsg({ type: 'ok', text: okText });
     await load();
+  }
+
+  async function showPhone() {
+    setMsg(null);
+    const { data, error } = await supabase.rpc('get_counterparty_phone', { p_booking: id });
+    if (error) {
+      setMsg({ type: 'err', text: error.message });
+      return;
+    }
+    if (!data) {
+      setMsg({ type: 'err', text: 'Phone number is not available for this booking.' });
+      return;
+    }
+    setPhone(data);
   }
 
   const sendRequest = () =>
@@ -329,6 +344,19 @@ export default function BookingDetailPage() {
           >
             Chat karein
           </Link>
+          {iAmAgent || iAmAssignedDriver ? (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {phone ? (
+                <>
+                  <a href={`tel:+${phone}`} className="btn-primary">Call +{phone}</a>
+                  <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="btn-ghost">WhatsApp</a>
+                </>
+              ) : (
+                <button onClick={showPhone} className="btn-ghost">Show contact number</button>
+              )}
+              <Link href={`/invoices/new?booking=${booking.id}`} className="btn-accent">Create invoice / bill</Link>
+            </div>
+          ) : null}
         </div>
       )}
 

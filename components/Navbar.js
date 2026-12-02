@@ -34,6 +34,7 @@ export default function Navbar() {
           {session ? (
             <>
               <Link href="/dashboard" className={linkClass}>Home</Link>
+              <Link href="/invoices" className={linkClass}>Invoices</Link>
               {isVehicleRole && <Link href="/vehicles" className={linkClass}>Gaadiyan</Link>}
               <Link href="/bookings" className={linkClass}>Bookings</Link>
               <Link href="/availability" className={linkClass}>Khali Gaadi</Link>

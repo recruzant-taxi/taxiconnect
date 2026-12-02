@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useSession, useProfile } from '@/lib/hooks';
 import { ROLE_LABELS, KYC_LABELS, docTypesFor } from '@/lib/labels';
+import InstallPrompt from '@/components/InstallPrompt';
 
 // href null = abhi bana nahi (agle round me aayega)
 const MENU = {
@@ -124,6 +125,20 @@ export default function DashboardPage() {
             {ROLE_LABELS[profile.role]}
           </span>
           <span className={`rounded-full px-3 py-1 ${kyc.cls}`}>{kyc.text}</span>
+        </div>
+      </div>
+
+      <InstallPrompt />
+
+      <div className="card border-accent bg-yellow-50">
+        <h2 className="font-semibold text-slate-800">Free Trip Bill and GST Invoice maker</h2>
+        <p className="mt-1 text-sm text-slate-600">
+          Create professional bills in English, merge duty slip and toll receipts into one PDF, and share on WhatsApp.
+          No verification needed.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link href="/invoices/new" className="btn-primary">Create a bill</Link>
+          <Link href="/invoices" className="btn-ghost">My invoices</Link>
         </div>
       </div>
 
