@@ -1,6 +1,7 @@
 import './globals.css';
 import Navbar from '@/components/Navbar';
 import ConfigWarning from '@/components/ConfigWarning';
+import Link from 'next/link';
 import PwaRegister from '@/components/PwaRegister';
 
 export const metadata = {
@@ -32,6 +33,13 @@ export default function RootLayout({ children }) {
         <Navbar />
         <ConfigWarning />
         <main className="mx-auto w-full max-w-3xl px-4 py-6">{children}</main>
+        <footer className="mx-auto max-w-3xl px-4 pb-10 pt-4 text-center text-xs text-slate-400">
+          <Link href="/terms" className="hover:text-slate-600">Terms</Link>
+          {' · '}
+          <Link href="/privacy" className="hover:text-slate-600">Privacy</Link>
+          {' · '}
+          TaxiConnect India
+        </footer>
       </body>
     </html>
   );

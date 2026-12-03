@@ -7,6 +7,8 @@ import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/hooks';
 import { BOOKING_STATUS, FEATURE_LABELS } from '@/lib/labels';
 import { formatDateTime, formatMoney } from '@/lib/format';
+import CommissionPanel from '@/components/CommissionPanel';
+import RatingPanel from '@/components/RatingPanel';
 
 function Person({ p, fallback }) {
   if (!p) return <span>{fallback}</span>;
@@ -358,6 +360,14 @@ export default function BookingDetailPage() {
             </div>
           ) : null}
         </div>
+      )}
+
+      {(iAmAgent || iAmAssignedDriver) && ['assigned', 'started', 'completed'].includes(booking.status) && (
+        <CommissionPanel booking={booking} me={me} agentName={agent?.full_name} />
+      )}
+
+      {(iAmAgent || iAmAssignedDriver) && booking.status === 'completed' && (
+        <RatingPanel booking={booking} me={me} />
       )}
 
       {/* Status buttons */}

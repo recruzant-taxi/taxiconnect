@@ -1,8 +1,9 @@
-# TaxiConnect India - Round 1 to 4
+# TaxiConnect India - Round 1 to 5
 
 Round 1: login (email + password), role chunna, profile aur KYC document upload, dashboard.
 Round 2: gaadi add karna (RC upload), khali gaadi post karna, khali gaadiyon ka board (filter ke saath).
 Round 3: booking post (rate + commission), driver accept, agent assign, trip start/complete, chat, payment account.
+Round 5: commission paid flow (UTR proof, dono taraf ki confirmation), rating, subscription payment (Razorpay), payment account change request, admin panel, Terms aur Privacy pages.
 Round 4: free Trip Bill / GST Invoice maker (English PDF, duty slip + toll receipts merged into one PDF, share link), phone number after assign, install-as-app (PWA).
 
 ## Step 1: Zip kholo
@@ -114,3 +115,31 @@ Aapke paas 2 account hone chahiye: **Agent** (jo aap pehle se use kar rahe ho) a
 **Phone number:** Round 3 ki tarah booking assign karo. Assign ke baad booking page par **Show contact number** dikhega, aur **Create invoice / bill** ka button bhi.
 
 **App install:** Android Chrome me site kholo, Home par **Install app** button aayega. iPhone Safari me Share > Add to Home Screen.
+
+
+## Round 5 update kaise karein
+1. **Database:** Supabase SQL Editor me `taxiconnect_round5_setup.sql` paste karke **Run** karo (sirf ek baar).
+2. Naye zip ki saari files GitHub par dobara upload karo aur Commit karo.
+3. **Vercel > Project > Settings > Environment Variables** me ye naye (SECRET) variables jodo:
+   - `SUPABASE_SERVICE_ROLE_KEY`: Supabase > Project Settings > API > **service_role** (secret) key
+   - `RAZORPAY_KEY_ID` aur `RAZORPAY_KEY_SECRET`: Razorpay Dashboard > Settings > API Keys (pehle **Test mode** ki keys)
+   - `RAZORPAY_WEBHOOK_SECRET`: koi bhi lamba random password (neeche step 4 me wahi Razorpay me daalna hai)
+   Inme se kisi ke aage `NEXT_PUBLIC_` mat lagana aur kisi ko share mat karna.
+4. **Razorpay webhook (zaroori nahi, par behtar):** Razorpay Dashboard > Settings > Webhooks > Add new:
+   URL = `https://<aapki-site>/api/razorpay/webhook`, Secret = wahi `RAZORPAY_WEBHOOK_SECRET`, Event = `payment.captured`.
+5. Variables jodne ke baad Vercel me **Redeploy** karna padta hai.
+
+## Round 5 test kaise karein
+**Commission (2 account: agent aur driver, booking assign ho chuki ho, commission 0 se zyada):**
+1. Driver: booking page par **Commission** card: agent ka verified UPI dikhega, **Pay with UPI app** button, phir UTR daalo (ya screenshot) aur **I have paid**.
+2. Agent: usi booking par driver ka UTR dikhega. **Payment received** dabao: status **Paid** ho jana chahiye.
+3. Wahi UTR doosri booking par daalo: error aana chahiye (ek UTR ek hi baar).
+4. Naya case: driver paid kare, agent confirm na kare, **Report a problem** dabao: dispute ban jana chahiye.
+
+**Rating:** Trip complete karne ke baad dono taraf **Rating** card se stars do.
+
+**Payment account change:** Verified account ke baad **Payment account** page par **Change request**. 24 ghante pehle admin approve nahi kar payega.
+
+**Admin panel:** Admin account se **Admin** menu: KYC approve, gaadi approve, payment account verify, disputes (decision note, strike), users (block/unblock).
+
+**Subscription:** **Plan aur payment** page > Subscribe. Razorpay **test mode** me Razorpay ke diye test UPI/card se pay karo. Payment ke baad plan active dikhna chahiye. Live payment ke liye Razorpay account ki business verification (KYC) puri honi chahiye.

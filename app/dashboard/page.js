@@ -14,33 +14,41 @@ const MENU = {
     { label: 'Naye bookings dekho', href: '/bookings' },
     { label: 'Meri gaadiyan', href: '/vehicles' },
     { label: 'Khali gaadi post karo', href: '/availability/new' },
+    { label: 'Commission (dena hai)', href: '/commissions' },
     { label: 'Chat', href: '/messages' },
+    { label: 'Plan aur payment', href: '/subscription' },
   ],
   owner: [
     { label: 'Naye bookings dekho', href: '/bookings' },
     { label: 'Meri gaadiyan', href: '/vehicles' },
     { label: 'Khali gaadi post karo', href: '/availability/new' },
+    { label: 'Commission (dena hai)', href: '/commissions' },
     { label: 'Chat', href: '/messages' },
+    { label: 'Plan aur payment', href: '/subscription' },
   ],
   operator: [
     { label: 'Booking post karo', href: '/bookings/new' },
     { label: 'Bookings', href: '/bookings' },
     { label: 'Meri gaadiyan', href: '/vehicles' },
     { label: 'Khali gaadiyan board', href: '/availability' },
+    { label: 'Commissions', href: '/commissions' },
     { label: 'Payment account (commission ke liye)', href: '/payout' },
     { label: 'Chat', href: '/messages' },
+    { label: 'Plan aur payment', href: '/subscription' },
   ],
   agent: [
     { label: 'Booking post karo', href: '/bookings/new' },
     { label: 'Meri bookings', href: '/bookings' },
     { label: 'Khali gaadiyan dekho', href: '/availability' },
+    { label: 'Commission (milna hai)', href: '/commissions' },
     { label: 'Payment account (commission ke liye)', href: '/payout' },
     { label: 'Chat', href: '/messages' },
+    { label: 'Plan aur payment', href: '/subscription' },
   ],
   admin: [
+    { label: 'Admin panel', href: '/admin' },
     { label: 'Bookings', href: '/bookings' },
     { label: 'Khali gaadiyan dekho', href: '/availability' },
-    { label: 'KYC aur gaadi approvals (jaldi)', href: null },
   ],
 };
 
@@ -169,6 +177,11 @@ export default function DashboardPage() {
       <div className="card">
         <h2 className="font-semibold text-slate-800">Aapka plan</h2>
         <p className="mt-1 text-sm text-slate-600">{planText}</p>
+        {profile.role !== 'admin' && (
+          <Link href="/subscription" className="mt-2 inline-block text-sm font-semibold text-brand underline">
+            Plan aur payment dekhein
+          </Link>
+        )}
       </div>
 
       <div className="card">

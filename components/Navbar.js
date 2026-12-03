@@ -19,6 +19,7 @@ export default function Navbar() {
   }
 
   const isVehicleRole = profile && VEHICLE_ROLES.includes(profile.role);
+  const isAdmin = profile && profile.role === 'admin';
 
   return (
     <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
@@ -34,6 +35,7 @@ export default function Navbar() {
           {session ? (
             <>
               <Link href="/dashboard" className={linkClass}>Home</Link>
+              {isAdmin && <Link href="/admin" className={`${linkClass} font-semibold text-brand`}>Admin</Link>}
               <Link href="/invoices" className={linkClass}>Invoices</Link>
               {isVehicleRole && <Link href="/vehicles" className={linkClass}>Gaadiyan</Link>}
               <Link href="/bookings" className={linkClass}>Bookings</Link>
