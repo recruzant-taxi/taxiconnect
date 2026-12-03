@@ -143,3 +143,14 @@ Aapke paas 2 account hone chahiye: **Agent** (jo aap pehle se use kar rahe ho) a
 **Admin panel:** Admin account se **Admin** menu: KYC approve, gaadi approve, payment account verify, disputes (decision note, strike), users (block/unblock).
 
 **Subscription:** **Plan aur payment** page > Subscribe. Razorpay **test mode** me Razorpay ke diye test UPI/card se pay karo. Payment ke baad plan active dikhna chahiye. Live payment ke liye Razorpay account ki business verification (KYC) puri honi chahiye.
+
+## Digital signature update
+1. Supabase SQL Editor me `taxiconnect_signature_update.sql` paste karke **Run** karo (sirf ek baar).
+2. Naye zip ki saari files GitHub par dobara upload karo aur Commit karo.
+3. App me **Invoices > Business profile** me neeche **Digital signature** milega:
+   - **Draw signature**: ungli ya mouse se box me sign karo, **Use this signature** dabao.
+   - **Upload signature photo**: safed kaagaz par kaale pen se sign ki photo daalo. Safed background apne aap hat jata hai.
+   - Phir **Save business profile** dabana mat bhoolna.
+4. Test: naya invoice banao aur PDF download karo. Signature "For <business name>" ke neeche, signature line ke upar dikhna chahiye.
+
+Dhyan rahe: signature sirf **naye** invoices par aata hai. Purane (pehle se issue ho chuke) invoice waise hi rehte hain; unhe chahiye to **Duplicate as new** se naya bana lo.

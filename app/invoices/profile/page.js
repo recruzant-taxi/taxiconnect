@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useSession, useProfile } from '@/lib/hooks';
+import SignaturePad from '@/components/SignaturePad';
 import {
   INDIAN_STATES,
   SAC_OPTIONS,
@@ -31,6 +32,7 @@ const EMPTY = {
   bank_details: '',
   terms: '',
   signatory_name: '',
+  signature_data: '',
 };
 
 export default function InvoiceProfilePage() {
@@ -77,6 +79,7 @@ export default function InvoiceProfilePage() {
             bank_details: data.bank_details || '',
             terms: data.terms || '',
             signatory_name: data.signatory_name || '',
+            signature_data: data.signature_data || '',
           });
         } else if (profile) {
           // Pehli baar: profile se kuch cheezein bhar do
@@ -146,6 +149,7 @@ export default function InvoiceProfilePage() {
         bank_details: form.bank_details.trim() || null,
         terms: form.terms.trim() || null,
         signatory_name: form.signatory_name.trim() || null,
+        signature_data: form.signature_data || null,
       },
       { onConflict: 'user_id' }
     );
@@ -280,6 +284,7 @@ export default function InvoiceProfilePage() {
           <label className="label" htmlFor="sig">Authorised signatory name</label>
           <input id="sig" className="input" value={form.signatory_name} onChange={(e) => set('signatory_name', e.target.value)} />
         </div>
+        <SignaturePad value={form.signature_data} onChange={(v) => set('signature_data', v)} />
       </div>
 
       {msg && (
