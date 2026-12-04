@@ -12,6 +12,7 @@ import InstallPrompt from '@/components/InstallPrompt';
 const MENU = {
   driver: [
     { label: 'Naye bookings dekho', href: '/bookings' },
+    { label: 'Meri bookings', href: '/my-bookings' },
     { label: 'Meri gaadiyan', href: '/vehicles' },
     { label: 'Khali gaadi post karo', href: '/availability/new' },
     { label: 'Commission (dena hai)', href: '/commissions' },
@@ -20,6 +21,7 @@ const MENU = {
   ],
   owner: [
     { label: 'Naye bookings dekho', href: '/bookings' },
+    { label: 'Meri bookings', href: '/my-bookings' },
     { label: 'Meri gaadiyan', href: '/vehicles' },
     { label: 'Khali gaadi post karo', href: '/availability/new' },
     { label: 'Commission (dena hai)', href: '/commissions' },
@@ -28,7 +30,8 @@ const MENU = {
   ],
   operator: [
     { label: 'Booking post karo', href: '/bookings/new' },
-    { label: 'Bookings', href: '/bookings' },
+    { label: 'Meri bookings', href: '/my-bookings' },
+    { label: 'Naye bookings dekho', href: '/bookings' },
     { label: 'Meri gaadiyan', href: '/vehicles' },
     { label: 'Khali gaadiyan board', href: '/availability' },
     { label: 'Commissions', href: '/commissions' },
@@ -38,7 +41,7 @@ const MENU = {
   ],
   agent: [
     { label: 'Booking post karo', href: '/bookings/new' },
-    { label: 'Meri bookings', href: '/bookings' },
+    { label: 'Meri bookings', href: '/my-bookings' },
     { label: 'Khali gaadiyan dekho', href: '/availability' },
     { label: 'Commission (milna hai)', href: '/commissions' },
     { label: 'Payment account (commission ke liye)', href: '/payout' },

@@ -5,35 +5,39 @@ import { formatDateTime, formatMoney } from '@/lib/format';
 export default function BookingCard({ booking, typeName, footer }) {
   const st = BOOKING_STATUS[booking.status] || BOOKING_STATUS.open;
   return (
-    <Link href={`/bookings/${booking.id}`} className="card block transition hover:border-brand">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-lg font-bold text-slate-800">
-            {booking.from_city} → {booking.to_city}
-          </p>
-          <p className="text-sm text-slate-600">
-            {typeName || 'Gaadi'} · {formatDateTime(booking.pickup_time)}
-            {booking.trip_days > 1 ? ` · ${booking.trip_days} din` : ''}
-          </p>
-        </div>
+    <Link
+      href={`/bookings/${booking.id}`}
+      className="block overflow-hidden rounded-3xl bg-white p-4 shadow-[0_2px_10px_rgba(11,58,143,0.08)] transition active:scale-[0.99]"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-semibold text-red-500">
+          {formatDateTime(booking.pickup_time)}
+          {booking.trip_days > 1 ? ` · ${booking.trip_days} din` : ''}
+        </p>
         <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${st.cls}`}>{st.text}</span>
       </div>
 
-      {booking.required_features?.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {booking.required_features.map((k) => (
-            <span key={k} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600">
-              {FEATURE_LABELS[k] || k}
-            </span>
-          ))}
-        </div>
-      )}
+      <div className="mt-3 flex items-center gap-2 text-base font-bold text-slate-800">
+        <span className="min-w-0 flex-1 truncate">{booking.from_city}</span>
+        <span className="flex-1 border-t-2 border-dotted border-accent" aria-hidden="true" />
+        <span className="min-w-0 flex-1 truncate text-right">{booking.to_city}</span>
+      </div>
 
-      <p className="mt-3 text-sm text-slate-600">
-        {formatMoney(booking.driver_rate)} + {formatMoney(booking.commission)} commission ={' '}
-        <span className="font-bold text-slate-900">{formatMoney(booking.total_amount)}</span>
-      </p>
-      {footer && <p className="mt-1 text-xs text-slate-500">{footer}</p>}
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <span className="rounded-full bg-brand-light px-3 py-0.5 text-xs font-semibold text-brand">{typeName || 'Gaadi'}</span>
+        {booking.required_features?.map((k) => (
+          <span key={k} className="rounded-full bg-surface px-2.5 py-0.5 text-xs text-slate-600">
+            {FEATURE_LABELS[k] || k}
+          </span>
+        ))}
+      </div>
+
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="stat"><p className="text-sm font-bold text-slate-900">{formatMoney(booking.total_amount)}</p><p className="text-[11px] text-slate-500">Total</p></div>
+        <div className="stat"><p className="text-sm font-bold text-green-700">{formatMoney(booking.driver_rate)}</p><p className="text-[11px] text-slate-500">Driver ka rate</p></div>
+        <div className="stat"><p className="text-sm font-bold text-red-500">{formatMoney(booking.commission)}</p><p className="text-[11px] text-slate-500">Commission</p></div>
+      </div>
+      {footer && <p className="mt-2 text-xs text-slate-500">{footer}</p>}
     </Link>
   );
 }

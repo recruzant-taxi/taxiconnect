@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { useSession, useProfile } from '@/lib/hooks';
 import { BOOKING_ROLES, FEATURE_LABELS, VEHICLE_ROLES } from '@/lib/labels';
 import { formatDateTime, formatMoney } from '@/lib/format';
+import MarketTabs from '@/components/MarketTabs';
 
 export default function AvailabilityBoardPage() {
   const router = useRouter();
@@ -108,6 +109,7 @@ export default function AvailabilityBoardPage() {
 
   return (
     <div className="space-y-4">
+      <MarketTabs active="free" showBookings={Boolean(profile && VEHICLE_ROLES.includes(profile.role))} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold text-brand">Khali gaadiyan</h1>
         {canPost && (

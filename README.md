@@ -1,10 +1,16 @@
-# TaxiConnect India - Round 1 to 5
+# TaxiConnect India - Round 1 to 6
 
 Round 1: login (email + password), role chunna, profile aur KYC document upload, dashboard.
 Round 2: gaadi add karna (RC upload), khali gaadi post karna, khali gaadiyon ka board (filter ke saath).
 Round 3: booking post (rate + commission), driver accept, agent assign, trip start/complete, chat, payment account.
 Round 5: commission paid flow (UTR proof, dono taraf ki confirmation), rating, subscription payment (Razorpay), payment account change request, admin panel, Terms aur Privacy pages.
 Round 4: free Trip Bill / GST Invoice maker (English PDF, duty slip + toll receipts merged into one PDF, share link), phone number after assign, install-as-app (PWA).
+Round 6: Taxi Sanchalak jaisa naya look (TaxiConnect ka blue + yellow theme wahi), neeche bottom navigation (Market, My Bookings, +, Chat, Profile), Market me Bookings / Khali Gaadi tabs, My Bookings me Posted / Received tabs + search + filter, naye booking cards (Total, Driver ka rate, Commission), Profile hub (/account), aur booking kholne par **Route aur km ka map**. Koi purana function hataya nahi gaya, sab Profile hub, Dashboard ya Market me mil jayenge.
+
+### Round 6 ke baad ek kaam
+1. `npm install` apne aap Vercel par chalega (naya package: `leaflet`, map ke liye).
+2. Supabase > SQL Editor me `sql/round6_vehicle_types.sql` chalayein (Step 1 ka select pehle dekh lein). Isse Hatchback, Sedan, Ertiga, SUV, Innova, Innova Crysta, Force Traveller, Bus gaadi types me aa jayenge (jo pehle se hain wo dobara nahi judte).
+3. Map free OpenStreetMap + OSRM se chalta hai (koi key nahi). Yeh halke use ke liye theek hai. Zyada users hone par `lib/maps.js` me paid map service lagani chahiye.
 
 ## Step 1: Zip kholo
 Zip ko extract karo. Andar `package.json`, `app`, `components`, `lib` jaisi files dikhengi.

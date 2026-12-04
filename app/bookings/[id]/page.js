@@ -9,6 +9,7 @@ import { BOOKING_STATUS, FEATURE_LABELS } from '@/lib/labels';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import CommissionPanel from '@/components/CommissionPanel';
 import RatingPanel from '@/components/RatingPanel';
+import RouteMapCard from '@/components/RouteMapCard';
 
 function Person({ p, fallback }) {
   if (!p) return <span>{fallback}</span>;
@@ -183,7 +184,7 @@ export default function BookingDetailPage() {
 
   return (
     <div className="space-y-4">
-      <Link href="/bookings" className="text-sm text-brand">← Bookings</Link>
+      <Link href={iAmAgent ? '/my-bookings' : '/bookings'} className="text-sm text-brand">← Bookings</Link>
 
       <div className="card">
         <div className="flex items-start justify-between gap-3">
@@ -217,6 +218,8 @@ export default function BookingDetailPage() {
           <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-base"><span className="font-semibold">Total</span><b className="text-brand">{formatMoney(booking.total_amount)}</b></div>
         </div>
       </div>
+
+      <RouteMapCard booking={booking} />
 
       {msg && (
         <p className={`rounded-lg px-3 py-2 text-sm ${msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>

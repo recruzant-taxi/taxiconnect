@@ -1,0 +1,95 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import 'leaflet/dist/leaflet.css';
+import { geocode, getRoute, formatDuration } from '@/lib/maps';
+
+const pin = (L, label, color) =>
+  L.divIcon({
+    className: '',
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+    html: `<div style="width:30px;height:30px;border-radius:9999px;background:${color};color:#fff;font:700 14px system-ui;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.35)">${label}</div>`,
+  });
+
+export default function RouteMap({ from, to, pickupAddress, tripDays }) {
+  const box = useRef(null);
+  const [state, setState] = useState({ status: 'loading' });
+
+  useEffect(() => {
+    let cancelled = false;
+    let map = null;
+    setState({ status: 'loading' });
+
+    (async () => {
+      try {
+        const start =
+          (pickupAddress && (await geocode(`${pickupAddress}, ${from}`))) || (await geocode(`${from}, India`));
+        const end = await geocode(`${to}, India`);
+        if (cancelled) return;
+        if (!start || !end) {
+          setState({ status: 'notfound' });
+          return;
+        }
+        const route = await getRoute(start, end);
+        if (cancelled) return;
+
+        const L = (await import('leaflet')).default;
+        if (cancelled || !box.current) return;
+
+        map = L.map(box.current, { scrollWheelZoom: false });
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 18,
+          attribution: '© OpenStreetMap contributors',
+        }).addTo(map);
+        const line = L.polyline(route.coords, { color: '#0B3A8F', weight: 5, opacity: 0.9 }).addTo(map);
+        L.marker([start.lat, start.lon], { icon: pin(L, 'A', '#0B3A8F') }).addTo(map);
+        L.marker([end.lat, end.lon], { icon: pin(L, 'B', '#E0A800') }).addTo(map);
+        map.fitBounds(line.getBounds(), { padding: [28, 28] });
+        setState({ status: 'ok', km: route.km, minutes: route.minutes });
+      } catch (e) {
+        if (!cancelled) setState({ status: 'error', message: e.message });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      if (map) map.remove();
+    };
+  }, [from, to, pickupAddress]);
+
+  return (
+    <div className="space-y-2">
+      {state.status === 'ok' && (
+        <div className="grid grid-cols-2 gap-2">
+          <div className="stat">
+            <p className="text-lg font-bold text-brand">{Math.round(state.km)} km</p>
+            <p className="text-[11px] text-slate-500">{from} se {to} tak (road)</p>
+          </div>
+          <div className="stat">
+            <p className="text-lg font-bold text-brand">{formatDuration(state.minutes)}</p>
+            <p className="text-[11px] text-slate-500">Lagbhag samay</p>
+          </div>
+        </div>
+      )}
+
+      <div className="relative overflow-hidden rounded-2xl bg-slate-100">
+        <div ref={box} className="h-64 w-full" aria-label={`${from} se ${to} ka route map`} />
+        {state.status !== 'ok' && (
+          <div className="absolute inset-0 flex items-center justify-center bg-slate-100/90 px-4 text-center text-sm text-slate-600">
+            {state.status === 'loading' && 'Map aur route load ho raha hai...'}
+            {state.status === 'notfound' && 'In shehron ki location nahi mili. Neeche Google Maps se dekhein.'}
+            {state.status === 'error' && state.message}
+          </div>
+        )}
+      </div>
+
+      {state.status === 'ok' && (
+        <p className="text-xs text-slate-500">
+          Yeh ek taraf ka sabse chhota road route hai, andaza hai. Asli km chalne ke raaste par alag ho sakta hai
+          {tripDays > 1 ? ' aur multi-day trip me total km isse zyada hoga' : ''}.
+        </p>
+      )}
+    </div>
+  );
+}
