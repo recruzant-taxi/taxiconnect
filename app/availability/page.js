@@ -1,18 +1,23 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useSession, useProfile } from '@/lib/hooks';
-import { BOOKING_ROLES, FEATURE_LABELS, VEHICLE_ROLES } from '@/lib/labels';
+import { FEATURE_LABELS, VEHICLE_ROLES } from '@/lib/labels';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import MarketTabs from '@/components/MarketTabs';
+import MarketHeader from '@/components/MarketHeader';
+import { useMyLocation } from '@/lib/useMyLocation';
+import { useInfinite } from '@/lib/useInfinite';
+import { sortByNearest, distanceText } from '@/lib/location';
 
 export default function AvailabilityBoardPage() {
   const router = useRouter();
   const session = useSession();
   const { profile } = useProfile(session);
+  const { loc, refresh } = useMyLocation(profile);
 
   const [items, setItems] = useState(undefined);
   const [people, setPeople] = useState({});
@@ -77,6 +82,23 @@ export default function AvailabilityBoardPage() {
     load();
   }, [load]);
 
+  const ranked = useMemo(() => {
+    const list = (items || []).filter((it) => {
+      if (fromCity.trim() && !it.from_city.toLowerCase().includes(fromCity.trim().toLowerCase())) return false;
+      if (toCity.trim() && it.to_city && !it.to_city.toLowerCase().includes(toCity.trim().toLowerCase())) return false;
+      if (typeId && vehicleInfo[it.vehicle_id]?.vehicle_type_id !== Number(typeId)) return false;
+      return true;
+    });
+    return sortByNearest(list, loc, {
+      lat: (x) => x.lat,
+      lon: (x) => x.lon,
+      city: (x) => x.from_city,
+      created: (x) => x.created_at || x.available_from,
+    });
+  }, [items, fromCity, toCity, typeId, vehicleInfo, loc]);
+
+  const { shown, ref, hasMore } = useInfinite(ranked.length);
+
   if (session === undefined || (session && profile === undefined)) {
     return <p className="py-10 text-center text-slate-500">Load ho raha hai...</p>;
   }
@@ -84,7 +106,7 @@ export default function AvailabilityBoardPage() {
 
   const typeName = (id) => types.find((t) => t.id === id)?.name || '';
   const canPost = profile && VEHICLE_ROLES.includes(profile.role);
-  const canOffer = profile && BOOKING_ROLES.includes(profile.role);
+  const canOffer = Boolean(profile); // ab har user booking post kar sakta hai
 
   async function cancelPost(id) {
     if (!window.confirm('Is post ko hatana hai?')) return;
@@ -100,18 +122,12 @@ export default function AvailabilityBoardPage() {
     await load();
   }
 
-  const visible = (items || []).filter((it) => {
-    if (fromCity.trim() && !it.from_city.toLowerCase().includes(fromCity.trim().toLowerCase())) return false;
-    if (toCity.trim() && it.to_city && !it.to_city.toLowerCase().includes(toCity.trim().toLowerCase())) return false;
-    if (typeId && vehicleInfo[it.vehicle_id]?.vehicle_type_id !== Number(typeId)) return false;
-    return true;
-  });
-
   return (
     <div className="space-y-4">
-      <MarketTabs active="free" showBookings={Boolean(profile && VEHICLE_ROLES.includes(profile.role))} />
+      <MarketHeader loc={loc} onRefreshLocation={refresh} />
+      <MarketTabs active="free" />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-brand">Khali gaadiyan</h1>
+        <h2 className="text-lg font-bold text-slate-800">Khali gaadiyan</h2>
         {canPost && (
           <Link href="/availability/new" className="btn-accent">
             + Meri khali gaadi post karein
@@ -164,13 +180,13 @@ export default function AvailabilityBoardPage() {
 
       {items === undefined ? (
         <p className="py-6 text-center text-slate-500">Load ho raha hai...</p>
-      ) : visible.length === 0 ? (
+      ) : ranked.length === 0 ? (
         <div className="card text-center text-sm text-slate-500">
           Abhi koi khali gaadi nahi mili. Filter badal kar dekhein ya baad me aayein.
         </div>
       ) : (
         <div className="space-y-3">
-          {visible.map((it) => {
+          {ranked.slice(0, shown).map(({ x: it, d }) => {
             const driver = people[it.driver_id];
             const veh = vehicleInfo[it.vehicle_id];
             const mine = it.driver_id === session.user.id;
@@ -192,6 +208,8 @@ export default function AvailabilityBoardPage() {
                     </span>
                   )}
                 </div>
+
+                {distanceText(d) && <p className="mt-1 text-xs font-semibold text-green-700">📍 {distanceText(d)}</p>}
 
                 {veh?.features?.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
@@ -246,6 +264,7 @@ export default function AvailabilityBoardPage() {
               </div>
             );
           })}
+          {hasMore && <div ref={ref} className="py-4 text-center text-xs text-slate-400">Aur gaadiyan load ho rahi hain...</div>}
         </div>
       )}
     </div>

@@ -82,7 +82,7 @@ export default function MyBookingsPage() {
 
   const q = search.trim().toLowerCase();
   const pass = (x) =>
-    (!q || x.id.toLowerCase().startsWith(q) || x.from_city.toLowerCase().includes(q) || x.to_city.toLowerCase().includes(q)) &&
+    (!q || x.id.toLowerCase().startsWith(q) || `tc${x.booking_no || ''}`.includes(q.replace(/^#/, '')) || x.from_city.toLowerCase().includes(q) || x.to_city.toLowerCase().includes(q)) &&
     (!fType || String(x.vehicle_type_id) === fType) &&
     (!fStatus || x.status === fStatus);
 

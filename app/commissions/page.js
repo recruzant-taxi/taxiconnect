@@ -36,7 +36,7 @@ export default function CommissionsPage() {
       const list = data || [];
       const ids = list.map((x) => x.booking_id);
       if (ids.length) {
-        const { data: b } = await supabase.from('bookings').select('id, from_city, to_city, pickup_time').in('id', ids);
+        const { data: b } = await supabase.from('bookings').select('id, booking_no, from_city, to_city, pickup_time').in('id', ids);
         setBookings(Object.fromEntries((b || []).map((x) => [x.id, x])));
       }
       setRows(list);
@@ -59,7 +59,7 @@ export default function CommissionsPage() {
       <Link href={`/bookings/${r.booking_id}`} className="card flex items-center justify-between gap-3 hover:border-brand">
         <div>
           <p className="font-semibold text-slate-800">{b ? `${b.from_city} → ${b.to_city}` : 'Booking'}</p>
-          <p className="text-xs text-slate-500">{b ? formatDateTime(b.pickup_time) : ''}</p>
+          <p className="text-xs text-slate-500">{b?.booking_no ? `TC${b.booking_no} · ` : ''}{b ? formatDateTime(b.pickup_time) : ''}</p>
           <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${st.cls}`}>{st.text}</span>
         </div>
         <div className="text-right">

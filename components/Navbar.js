@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/hooks';
+import NotificationBell from '@/components/NotificationBell';
 
 export default function Navbar() {
   const session = useSession();
@@ -22,12 +23,15 @@ export default function Navbar() {
           <span>TaxiConnect</span>
         </Link>
         {session ? (
-          <button
-            onClick={logout}
-            className="rounded-full bg-surface px-3.5 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-200"
-          >
-            Logout
-          </button>
+          <div className="flex items-center gap-2">
+            <NotificationBell userId={session.user.id} />
+            <button
+              onClick={logout}
+              className="rounded-full bg-surface px-3.5 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-200"
+            >
+              Logout
+            </button>
+          </div>
         ) : (
           <Link href="/login" className="btn-primary">Login</Link>
         )}

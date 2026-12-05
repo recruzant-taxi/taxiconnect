@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { useSession, useProfile } from '@/lib/hooks';
 import { VEHICLE_ROLES } from '@/lib/labels';
 import { toLocalInputValue } from '@/lib/format';
+import { geocode } from '@/lib/maps';
 
 export default function NewAvailabilityPage() {
   const router = useRouter();
@@ -55,7 +56,8 @@ export default function NewAvailabilityPage() {
   if (!profile || !VEHICLE_ROLES.includes(profile.role)) {
     return (
       <div className="card text-sm text-slate-700">
-        Khali gaadi post karna sirf Driver, Vehicle Owner aur Taxi Operator ke liye hai.
+        Khali gaadi wahi post kar sakta hai jiske paas apni gaadi ho. Iske liye Driver, Vehicle Owner ya Taxi Operator
+        account chahiye. Travel Agent account se gaadi add nahi hoti.
       </div>
     );
   }
@@ -102,7 +104,15 @@ export default function NewAvailabilityPage() {
     }
 
     setSaving(true);
+    let at = null;
+    try {
+      at = await geocode(`${form.from_city.trim()}, India`);
+    } catch {
+      at = null; // location na mile to bhi post ho jayegi
+    }
     const { error: err } = await supabase.from('vehicle_availability').insert({
+      lat: at ? at.lat : null,
+      lon: at ? at.lon : null,
       driver_id: session.user.id,
       vehicle_id: form.vehicle_id,
       from_city: form.from_city.trim(),

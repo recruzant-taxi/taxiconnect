@@ -1,25 +1,34 @@
 import Link from 'next/link';
 import { BOOKING_STATUS, FEATURE_LABELS } from '@/lib/labels';
 import { formatDateTime, formatMoney } from '@/lib/format';
+import { distanceText } from '@/lib/location';
 
-export default function BookingCard({ booking, typeName, footer }) {
+export default function BookingCard({ booking, typeName, footer, distance }) {
   const st = BOOKING_STATUS[booking.status] || BOOKING_STATUS.open;
+  const round = booking.trip_type === 'round_trip';
+  const near = distance !== undefined ? distanceText(distance) : '';
   return (
     <Link
       href={`/bookings/${booking.id}`}
       className="block overflow-hidden rounded-3xl bg-white p-4 shadow-[0_2px_10px_rgba(11,58,143,0.08)] transition active:scale-[0.99]"
     >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-red-500">
-          {formatDateTime(booking.pickup_time)}
-          {booking.trip_days > 1 ? ` · ${booking.trip_days} din` : ''}
+        <p className="text-xs font-semibold text-slate-500">
+          {booking.booking_no ? `ID: TC${booking.booking_no}` : 'Booking'}
         </p>
         <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${st.cls}`}>{st.text}</span>
       </div>
+      <p className="mt-1 text-sm font-semibold text-red-500">
+        {formatDateTime(booking.pickup_time)}
+        {booking.trip_days > 1 ? ` · ${booking.trip_days} din` : ''}
+      </p>
 
       <div className="mt-3 flex items-center gap-2 text-base font-bold text-slate-800">
         <span className="min-w-0 flex-1 truncate">{booking.from_city}</span>
-        <span className="flex-1 border-t-2 border-dotted border-accent" aria-hidden="true" />
+        <span className="flex flex-1 flex-col items-center text-[11px] font-semibold text-slate-500">
+          <span>{round ? 'Round Trip ⇄' : 'One Way →'}</span>
+          <span className="w-full border-t-2 border-dotted border-accent" aria-hidden="true" />
+        </span>
         <span className="min-w-0 flex-1 truncate text-right">{booking.to_city}</span>
       </div>
 
@@ -30,6 +39,7 @@ export default function BookingCard({ booking, typeName, footer }) {
             {FEATURE_LABELS[k] || k}
           </span>
         ))}
+        {near && <span className="rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-green-700">📍 {near}</span>}
       </div>
 
       <div className="mt-3 grid grid-cols-3 gap-2">

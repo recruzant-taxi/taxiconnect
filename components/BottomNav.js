@@ -3,8 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useSession, useProfile } from '@/lib/hooks';
-import { BOOKING_ROLES, VEHICLE_ROLES } from '@/lib/labels';
+import { useSession } from '@/lib/hooks';
 import PostSheet from '@/components/PostSheet';
 
 const HIDE_ON = ['/', '/login', '/terms', '/privacy'];
@@ -23,14 +22,11 @@ function Icon({ name }) {
 export default function BottomNav() {
   const pathname = usePathname() || '/';
   const session = useSession();
-  const { profile } = useProfile(session);
   const [sheet, setSheet] = useState(false);
 
   if (!session || HIDE_ON.includes(pathname) || pathname.startsWith('/bill')) return null;
 
-  const isVehicle = profile && VEHICLE_ROLES.includes(profile.role);
-  const isAgent = profile && BOOKING_ROLES.includes(profile.role);
-  const marketHref = isVehicle ? '/bookings' : '/availability';
+  const marketHref = '/bookings';
 
   const items = [
     { key: 'market', label: 'Market', href: marketHref, icon: 'market',
@@ -40,13 +36,13 @@ export default function BottomNav() {
     { key: 'plus' },
     { key: 'chat', label: 'Chat', href: '/messages', icon: 'chat', on: pathname.startsWith('/messages') },
     { key: 'profile', label: 'Profile', href: '/account', icon: 'profile',
-      on: ['/account', '/profile', '/vehicles', '/subscription', '/payout', '/commissions', '/invoices', '/admin', '/dashboard']
+      on: ['/account', '/profile', '/vehicles', '/subscription', '/payout', '/commissions', '/invoices', '/admin', '/dashboard', '/documents', '/notifications']
         .some((x) => pathname.startsWith(x)) },
   ];
 
   return (
     <>
-      <PostSheet open={sheet} onClose={() => setSheet(false)} canBooking={Boolean(isAgent)} canFreeVehicle={Boolean(isVehicle)} />
+      <PostSheet open={sheet} onClose={() => setSheet(false)} />
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-100 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-2px_12px_rgba(11,58,143,0.08)]">
         <ul className="mx-auto flex max-w-3xl items-end justify-around px-2">
           {items.map((it) =>

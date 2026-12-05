@@ -4,6 +4,7 @@ import ConfigWarning from '@/components/ConfigWarning';
 import Link from 'next/link';
 import PwaRegister from '@/components/PwaRegister';
 import BottomNav from '@/components/BottomNav';
+import ExpiryBanner from '@/components/ExpiryBanner';
 
 export const metadata = {
   title: 'TaxiConnect India',
@@ -32,6 +33,7 @@ export default function RootLayout({ children }) {
       <body>
         <PwaRegister />
         <Navbar />
+        <ExpiryBanner />
         <ConfigWarning />
         <main className="mx-auto w-full max-w-3xl px-4 pb-6 pt-5">{children}</main>
         <footer className="mx-auto max-w-3xl px-4 pb-28 pt-0 text-center text-xs text-slate-400">

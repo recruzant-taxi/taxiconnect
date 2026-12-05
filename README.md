@@ -1,4 +1,4 @@
-# TaxiConnect India - Round 1 to 6
+# TaxiConnect India - Round 1 to 6b
 
 Round 1: login (email + password), role chunna, profile aur KYC document upload, dashboard.
 Round 2: gaadi add karna (RC upload), khali gaadi post karna, khali gaadiyon ka board (filter ke saath).
@@ -6,6 +6,19 @@ Round 3: booking post (rate + commission), driver accept, agent assign, trip sta
 Round 5: commission paid flow (UTR proof, dono taraf ki confirmation), rating, subscription payment (Razorpay), payment account change request, admin panel, Terms aur Privacy pages.
 Round 4: free Trip Bill / GST Invoice maker (English PDF, duty slip + toll receipts merged into one PDF, share link), phone number after assign, install-as-app (PWA).
 Round 6: Taxi Sanchalak jaisa naya look (TaxiConnect ka blue + yellow theme wahi), neeche bottom navigation (Market, My Bookings, +, Chat, Profile), Market me Bookings / Khali Gaadi tabs, My Bookings me Posted / Received tabs + search + filter, naye booking cards (Total, Driver ka rate, Commission), Profile hub (/account), aur booking kholne par **Route aur km ka map**. Koi purana function hataya nahi gaya, sab Profile hub, Dashboard ya Market me mil jayenge.
+
+### Round 6b (market, notifications, documents)
+- **+ button:** Booking post, Khali gaadi, Invoice, teeno sabhi users ko.
+- **Market:** sabhi users ki open bookings aur khali gaadiyan. Aapki location (GPS, na mile to profile ka shehar) se jaane wali sabse upar, scroll karne par paas ke shehron ki.
+- **One Way / Round Trip:** booking post me chunna padta hai, card aur detail me dikhta hai.
+- **Booking ID:** har booking ko `TC1000001` jaisa unique ID milta hai (card, detail, search, commission me).
+- **Alerts toggle:** on karne par har nayi booking/khali gaadi ki notification. Bell icon se list. Document aur plan ke renewal reminder hamesha aate hain.
+- **Documents (/documents):** RC, Insurance, PUC, Permit, Fitness, Driving Licence. File upload, issue aur expiry date (manual, ya auto-detect). Expiry se 30 din pehle se screen par banner.
+
+**Naye setup steps (order important):**
+1. Supabase SQL Editor me `sql/round6b_market_notifications_documents.sql` chalayein, code deploy karne se PEHLE.
+2. (Optional) Auto-detect ke liye Vercel me `ANTHROPIC_API_KEY` daalein. Bina key ke dates manual bharni hongi.
+3. Supabase > Database > Replication me `user_notifications` table ka Realtime on dikhna chahiye (SQL ye khud kar deti hai).
 
 ### Round 6 ke baad ek kaam
 1. `npm install` apne aap Vercel par chalega (naya package: `leaflet`, map ke liye).

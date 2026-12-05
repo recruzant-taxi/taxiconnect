@@ -100,6 +100,8 @@ export default function AccountPage() {
           {isVehicle && <Row href="/availability/new" icon="📍" label="Khali gaadi post karo" />}
           {!isAdmin && <Row href="/commissions" icon="💰" label="Commission" />}
           {isAgent && <Row href="/payout" icon="💳" label="Payment account (commission ke liye)" />}
+          <Row href="/documents" icon="📄" label="Documents aur renewal" />
+          <Row href="/notifications" icon="🔔" label="Notifications" />
           <Row href="/invoices" icon="🧾" label="Invoices aur Trip Bill" />
           <Row href="/dashboard" icon="🏠" label="Dashboard" />
           {isAdmin && <Row href="/admin" icon="🛠️" label="Admin panel" />}

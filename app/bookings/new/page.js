@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useSession, useProfile } from '@/lib/hooks';
-import { BOOKING_ROLES, FEATURE_OPTIONS, UUID_RE } from '@/lib/labels';
+import { FEATURE_OPTIONS, UUID_RE } from '@/lib/labels';
+import { geocode } from '@/lib/maps';
 import { formatMoney, toLocalInputValue } from '@/lib/format';
 
 export default function NewBookingPage() {
@@ -19,6 +20,7 @@ export default function NewBookingPage() {
   const [offer, setOffer] = useState(null); // { id, name } khali gaadi wale driver ko seedha offer
   const [form, setForm] = useState({
     vehicle_type_id: '',
+    trip_type: 'one_way',
     required_features: [],
     from_city: '',
     to_city: '',
@@ -81,12 +83,8 @@ export default function NewBookingPage() {
     return <p className="py-10 text-center text-slate-500">Load ho raha hai...</p>;
   }
   if (!session) return null;
-  if (!profile || !BOOKING_ROLES.includes(profile.role)) {
-    return (
-      <div className="card text-sm text-slate-700">
-        Booking post karna sirf Travel Agent aur Taxi Operator ke liye hai.
-      </div>
-    );
+  if (!profile) {
+    return <div className="card text-sm text-slate-700">Profile abhi load nahi hui. Page refresh karein.</div>;
   }
 
   function setField(name, value) {
@@ -128,9 +126,27 @@ export default function NewBookingPage() {
     }
 
     setSaving(true);
+
+    // Shehron ki location save karte hain, taaki Market me nearby sort ho sake (na mile to bhi booking post hogi)
+    let coords = {};
+    try {
+      const a = await geocode(`${form.from_city.trim()}, India`);
+      const b = await geocode(`${form.to_city.trim()}, India`);
+      coords = {
+        from_lat: a ? a.lat : null,
+        from_lon: a ? a.lon : null,
+        to_lat: b ? b.lat : null,
+        to_lon: b ? b.lon : null,
+      };
+    } catch {
+      coords = {};
+    }
+
     const { data, error: err } = await supabase
       .from('bookings')
       .insert({
+        ...coords,
+        trip_type: form.trip_type,
         agent_id: session.user.id,
         vehicle_type_id: Number(form.vehicle_type_id),
         required_features: form.required_features,
@@ -179,6 +195,28 @@ export default function NewBookingPage() {
             Yeh booking sirf <b>{offer.name}</b> ko dikhegi (khali gaadi offer).
           </p>
         )}
+
+        <div>
+          <span className="label">Trip ka type</span>
+          <div className="seg" role="radiogroup" aria-label="Trip ka type">
+            {[['one_way', 'One Way'], ['round_trip', 'Round Trip']].map(([val, label]) => (
+              <button
+                key={val}
+                type="button"
+                role="radio"
+                aria-checked={form.trip_type === val}
+                onClick={() => {
+                  setField('trip_type', val);
+                  if (val === 'round_trip' && Number(form.trip_days) < 2) setField('trip_days', '2');
+                  if (val === 'one_way' && form.trip_days === '2') setField('trip_days', '1');
+                }}
+                className={`seg-item ${form.trip_type === val ? 'seg-item-on' : ''}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div>
           <label className="label" htmlFor="vtype">Gaadi ka type</label>

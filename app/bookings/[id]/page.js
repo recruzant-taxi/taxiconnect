@@ -189,8 +189,15 @@ export default function BookingDetailPage() {
       <div className="card">
         <div className="flex items-start justify-between gap-3">
           <div>
+            {(booking.booking_no || booking.trip_type) && (
+              <p className="text-xs font-semibold text-slate-500">
+                {booking.booking_no ? `ID: TC${booking.booking_no}` : ''}
+                {booking.booking_no && booking.trip_type ? ' · ' : ''}
+                {booking.trip_type === 'round_trip' ? 'Round Trip' : booking.trip_type ? 'One Way' : ''}
+              </p>
+            )}
             <h1 className="text-2xl font-bold text-slate-800">
-              {booking.from_city} → {booking.to_city}
+              {booking.from_city} {booking.trip_type === 'round_trip' ? '⇄' : '→'} {booking.to_city}
             </h1>
             <p className="text-sm text-slate-600">
               {typeName} · {formatDateTime(booking.pickup_time)}

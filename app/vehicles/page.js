@@ -173,6 +173,11 @@ export default function VehiclesPage() {
         )}
       </div>
 
+      <Link href="/documents" className="flex items-center justify-between rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <span>Insurance, PUC, Permit aur RC ki expiry date jodein, renewal se pehle reminder milega.</span>
+        <span className="ml-3 font-semibold underline">Documents</span>
+      </Link>
+
       {msg && (
         <p
           className={`rounded-lg px-3 py-2 text-sm ${
