@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { formatDuration } from '@/lib/maps';
+import { formatDuration, geocode, getRoute } from '@/lib/maps';
 import { distanceKm } from '@/lib/location';
 
 const KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
@@ -21,7 +21,7 @@ function loadGoogle() {
     const s = document.createElement('script');
     s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(KEY)}&v=weekly&loading=async&callback=__tcGmapsReady`;
     s.async = true;
-    s.onerror = () => reject(new Error('Google ki script load nahi hui (internet ya key ka naam check karein).'));
+    s.onerror = () => reject(new Error('Google ki script load nahi hui.'));
     document.head.appendChild(s);
   });
   loader.catch(() => {
@@ -30,7 +30,48 @@ function loadGoogle() {
   return loader;
 }
 
-// Google Maps + Google Routes se route. Koi bhi dikkat aaye to onFail se Leaflet map par wapas chala jata hai.
+function pathKm(path) {
+  let km = 0;
+  for (let i = 1; i < path.length; i += 1) {
+    km += distanceKm({ lat: path[i - 1].lat, lon: path[i - 1].lng }, { lat: path[i].lat, lon: path[i].lng });
+  }
+  return km;
+}
+
+// Pehle Google Routes se route. Wo na chale (jaise Routes API enable na ho) to free OSRM ka route Google map par.
+async function getPath(Route, from, to, pickupAddress) {
+  const request = {
+    origin: pickupAddress ? `${pickupAddress}, ${from}, India` : `${from}, India`,
+    destination: `${to}, India`,
+    travelMode: 'DRIVING',
+  };
+  try {
+    let routes;
+    try {
+      ({ routes } = await Route.computeRoutes({ ...request, fields: ['path', 'distanceMeters', 'durationMillis'] }));
+    } catch {
+      ({ routes } = await Route.computeRoutes({ ...request, fields: ['path'] }));
+    }
+    const r = routes && routes[0];
+    if (!r || !r.path || r.path.length < 2) throw new Error('Route nahi mila.');
+    const path = r.path.map((p) => (typeof p.lat === 'function' ? { lat: p.lat(), lng: p.lng() } : { lat: p.lat, lng: p.lng }));
+    return {
+      path,
+      km: typeof r.distanceMeters === 'number' ? r.distanceMeters / 1000 : pathKm(path),
+      minutes: typeof r.durationMillis === 'number' ? r.durationMillis / 60000 : null,
+    };
+  } catch (e) {
+    // Sirf developer ke liye console me, user ko kuch nahi dikhta
+    console.warn('[map] Google Routes nahi chala, free route use ho raha hai:', e && e.message ? e.message : e);
+    const a = (pickupAddress && (await geocode(`${pickupAddress}, ${from}`))) || (await geocode(`${from}, India`));
+    const b = await geocode(`${to}, India`);
+    if (!a || !b) throw new Error('Location nahi mili.');
+    const r = await getRoute(a, b);
+    return { path: r.coords.map(([lat, lng]) => ({ lat, lng })), km: r.km, minutes: r.minutes };
+  }
+}
+
+// Google map dikhata hai. Google script hi na chale to onFail se free Leaflet map par chala jata hai.
 export default function GoogleRouteMap({ from, to, pickupAddress, tripDays, onFail }) {
   const box = useRef(null);
   const [state, setState] = useState({ status: 'loading' });
@@ -39,11 +80,10 @@ export default function GoogleRouteMap({ from, to, pickupAddress, tripDays, onFa
     let cancelled = false;
     let polyline = null;
     const markers = [];
-    // Key galat ho ya billing band ho to Google khud yahi function bulata hai
     window.__tcGmapsAuthFail = () => {
       if (cancelled) return;
       setState({ status: 'error' });
-      if (onFail) onFail('Key galat hai, billing band hai, ya website restriction me aapka domain nahi hai (Google Cloud > Credentials dekhein).');
+      if (onFail) onFail('Google key/billing/restriction ki dikkat');
     };
 
     (async () => {
@@ -55,20 +95,8 @@ export default function GoogleRouteMap({ from, to, pickupAddress, tripDays, onFa
         ]);
         if (cancelled || !box.current) return;
 
-        const origin = pickupAddress ? `${pickupAddress}, ${from}, India` : `${from}, India`;
-        const request = { origin, destination: `${to}, India`, travelMode: 'DRIVING' };
-        let routes;
-        try {
-          ({ routes } = await Route.computeRoutes({ ...request, fields: ['path', 'distanceMeters', 'durationMillis'] }));
-        } catch (first) {
-          // Koi extra field na chale to sirf path maang kar km khud nikaal lenge
-          ({ routes } = await Route.computeRoutes({ ...request, fields: ['path'] }));
-        }
+        const { path, km, minutes } = await getPath(Route, from, to, pickupAddress);
         if (cancelled) return;
-        if (!routes || !routes[0] || !routes[0].path || routes[0].path.length < 2) throw new Error('Route nahi mila.');
-
-        const r = routes[0];
-        const path = r.path.map((p) => (typeof p.lat === 'function' ? { lat: p.lat(), lng: p.lng() } : { lat: p.lat, lng: p.lng }));
 
         const map = new Map(box.current, { mapTypeControl: false, streetViewControl: false, fullscreenControl: false });
         polyline = new window.google.maps.Polyline({ path, strokeColor: '#0B3A8F', strokeWeight: 5, strokeOpacity: 0.9, map });
@@ -77,27 +105,11 @@ export default function GoogleRouteMap({ from, to, pickupAddress, tripDays, onFa
         const bounds = new window.google.maps.LatLngBounds();
         path.forEach((p) => bounds.extend(p));
         map.fitBounds(bounds, 28);
-
-        let km = typeof r.distanceMeters === 'number' ? r.distanceMeters / 1000 : null;
-        if (km === null) {
-          km = 0;
-          for (let i = 1; i < path.length; i += 1) {
-            km += distanceKm({ lat: path[i - 1].lat, lon: path[i - 1].lng }, { lat: path[i].lat, lon: path[i].lng });
-          }
-        }
-        const minutes = typeof r.durationMillis === 'number' ? r.durationMillis / 60000 : null;
         setState({ status: 'ok', km, minutes });
       } catch (e) {
         if (!cancelled) {
           setState({ status: 'error' });
-          const raw = String((e && e.message) || e || '').slice(0, 200);
-          let why = raw;
-          if (/routes api|PERMISSION_DENIED|has not been used|403|not enabled/i.test(raw)) {
-            why = 'Google Cloud me Routes API enable nahi hai (ya key us API tak restricted nahi). ' + raw;
-          } else if (/referer|referrer|RefererNotAllowed/i.test(raw)) {
-            why = 'Key ki website restriction me aapka domain nahi hai. ' + raw;
-          }
-          if (onFail) onFail(why);
+          if (onFail) onFail(e && e.message ? e.message : 'Google Map nahi chala');
         }
       }
     })();
@@ -128,7 +140,7 @@ export default function GoogleRouteMap({ from, to, pickupAddress, tripDays, onFa
         <div ref={box} className="h-64 w-full" aria-label={`${from} se ${to} ka route map`} />
         {state.status === 'loading' && (
           <div className="absolute inset-0 flex items-center justify-center bg-slate-100/90 text-sm text-slate-600">
-            Google Map aur route load ho raha hai...
+            Map aur route load ho raha hai...
           </div>
         )}
       </div>
