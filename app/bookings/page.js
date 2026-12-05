@@ -8,6 +8,7 @@ import { useMyLocation } from '@/lib/useMyLocation';
 import { useInfinite } from '@/lib/useInfinite';
 import { sortByNearest } from '@/lib/location';
 import BookingCard from '@/components/BookingCard';
+import BookingActions from '@/components/BookingActions';
 import MarketTabs from '@/components/MarketTabs';
 import MarketHeader from '@/components/MarketHeader';
 import ShortcutTiles from '@/components/ShortcutTiles';
@@ -129,6 +130,7 @@ export default function BookingsMarketPage() {
           booking={x}
           typeName={typeName(x.vehicle_type_id)}
           distance={d}
+          actions={<BookingActions booking={x} me={me} />}
           footer={x.agent_id === me ? 'Aapki booking' : myRequests.includes(x.id) ? 'Aapne accept kar rakhi hai' : ''}
         />
       ))}

@@ -53,13 +53,8 @@ export default function NewAvailabilityPage() {
     return <p className="py-10 text-center text-slate-500">Load ho raha hai...</p>;
   }
   if (!session) return null;
-  if (!profile || !VEHICLE_ROLES.includes(profile.role)) {
-    return (
-      <div className="card text-sm text-slate-700">
-        Khali gaadi wahi post kar sakta hai jiske paas apni gaadi ho. Iske liye Driver, Vehicle Owner ya Taxi Operator
-        account chahiye. Travel Agent account se gaadi add nahi hoti.
-      </div>
-    );
+  if (!profile) {
+    return <div className="card text-sm text-slate-700">Profile abhi load nahi hui. Page refresh karein.</div>;
   }
   if (vehicles.length === 0) {
     return (

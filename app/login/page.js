@@ -27,7 +27,7 @@ export default function LoginPage() {
 
   // Pehle se login hai to seedha dashboard
   useEffect(() => {
-    if (session) router.replace('/dashboard');
+    if (session) router.replace('/bookings');
   }, [session, router]);
 
   async function handleSubmit(e) {
@@ -64,7 +64,7 @@ export default function LoginPage() {
           password,
         });
         if (err) throw err;
-        router.replace('/dashboard');
+        router.replace('/bookings');
       }
     } catch (err) {
       setError(friendlyAuthError(err.message));

@@ -66,13 +66,6 @@ export default function VehiclesPage() {
   if (!profile) {
     return <div className="card text-sm text-slate-700">Profile abhi load nahi hui. Page refresh karein.</div>;
   }
-  if (!VEHICLE_ROLES.includes(profile.role)) {
-    return (
-      <div className="card text-sm text-slate-700">
-        Gaadi add karne ki suvidha sirf Driver, Vehicle Owner aur Taxi Operator ke liye hai.
-      </div>
-    );
-  }
 
   const typeName = (id) => types.find((t) => t.id === id)?.name || '';
 

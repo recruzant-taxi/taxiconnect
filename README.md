@@ -1,4 +1,4 @@
-# TaxiConnect India - Round 1 to 8
+# TaxiConnect India - Round 1 to 9
 
 Round 1: login (email + password), role chunna, profile aur KYC document upload, dashboard.
 Round 2: gaadi add karna (RC upload), khali gaadi post karna, khali gaadiyon ka board (filter ke saath).
@@ -6,6 +6,14 @@ Round 3: booking post (rate + commission), driver accept, agent assign, trip sta
 Round 5: commission paid flow (UTR proof, dono taraf ki confirmation), rating, subscription payment (Razorpay), payment account change request, admin panel, Terms aur Privacy pages.
 Round 4: free Trip Bill / GST Invoice maker (English PDF, duty slip + toll receipts merged into one PDF, share link), phone number after assign, install-as-app (PWA).
 Round 6: Taxi Sanchalak jaisa naya look (TaxiConnect ka blue + yellow theme wahi), neeche bottom navigation (Market, My Bookings, +, Chat, Profile), Market me Bookings / Khali Gaadi tabs, My Bookings me Posted / Received tabs + search + filter, naye booking cards (Total, Driver ka rate, Commission), Profile hub (/account), aur booking kholne par **Route aur km ka map**. Koi purana function hataya nahi gaya, sab Profile hub, Dashboard ya Market me mil jayenge.
+
+### Round 9 (home = market, sabhi roles, per-booking chat)
+- Login ke baad seedha **Market** khulta hai.
+- **Sabhi roles** booking, gaadi aur khali gaadi post kar sakte hain (KYC approved hone par). SQL: `sql/round9_all_roles_chat.sql` (round6b, 7, 8 ke baad, deploy se pehle).
+- **Customer ka naam aur mobile** booking post/edit me zaroori.
+- **Market card** me Map dekhein, Chat, Accept; **khali gaadi card** me Map, Chat, Booking share karein.
+- **Chat booking ya khali gaadi ke hisaab se alag**: har chat ke upar booking ki jaankari (TC ID, route, rate) aur Accept, Map, Payment ke buttons. Khali gaadi ki chat me apni open booking share kar sakte hain (booking post karna zaroori nahi).
+- Driver ke liye selfie, ID proof aur driving licence pehle se KYC me zaroori hain.
 
 ### Round 8 (booking edit, card tap fix)
 - **Booking edit:** booking post karne wala, jab tak driver assign nahi hua, `Booking edit karein` se sab kuch badal sakta hai. Jin drivers ne accept kiya hai unhe notification jata hai. SQL: `sql/round8_edit_booking.sql` (round6b aur round7 ke baad, deploy se pehle).

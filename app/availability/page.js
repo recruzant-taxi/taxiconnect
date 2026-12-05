@@ -9,6 +9,7 @@ import { FEATURE_LABELS, VEHICLE_ROLES } from '@/lib/labels';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import MarketTabs from '@/components/MarketTabs';
 import MarketHeader from '@/components/MarketHeader';
+import MapModal from '@/components/MapModal';
 import CardSkeleton from '@/components/Skeleton';
 import { useMyLocation } from '@/lib/useMyLocation';
 import { useInfinite } from '@/lib/useInfinite';
@@ -20,6 +21,7 @@ export default function AvailabilityBoardPage() {
   const { profile } = useProfile(session);
   const { loc, refresh } = useMyLocation(profile);
   const [locWaitOver, setLocWaitOver] = useState(false);
+  const [mapFor, setMapFor] = useState(null);
   useEffect(() => {
     const t = setTimeout(() => setLocWaitOver(true), 2500);
     return () => clearTimeout(t);
@@ -111,7 +113,7 @@ export default function AvailabilityBoardPage() {
   if (!session) return null;
 
   const typeName = (id) => types.find((t) => t.id === id)?.name || '';
-  const canPost = profile && VEHICLE_ROLES.includes(profile.role);
+  const canPost = Boolean(profile);
   const canOffer = Boolean(profile); // ab har user booking post kar sakta hai
 
   async function cancelPost(id) {
@@ -253,15 +255,17 @@ export default function AvailabilityBoardPage() {
                     </button>
                   ) : (
                     <div className="flex flex-wrap gap-2">
+                      {it.to_city && (
+                        <button onClick={() => setMapFor(it)} className="btn-ghost">
+                          Map
+                        </button>
+                      )}
                       <Link href={`/messages/${it.driver_id}?availability=${it.id}`} className="btn-ghost">
                         Chat
                       </Link>
                       {canOffer && (
-                        <Link
-                          href={`/bookings/new?offer=${it.driver_id}&vtype=${veh?.vehicle_type_id || ''}&from=${encodeURIComponent(it.from_city)}&to=${encodeURIComponent(it.to_city || '')}`}
-                          className="btn-primary"
-                        >
-                          Booking dein
+                        <Link href={`/messages/${it.driver_id}?availability=${it.id}&share=1`} className="btn-primary">
+                          Booking share karein
                         </Link>
                       )}
                     </div>
@@ -273,6 +277,7 @@ export default function AvailabilityBoardPage() {
           {hasMore && <div ref={ref} className="py-4 text-center text-xs text-slate-400">Aur gaadiyan load ho rahi hain...</div>}
         </div>
       )}
+      <MapModal open={Boolean(mapFor)} onClose={() => setMapFor(null)} from={mapFor ? mapFor.from_city : ''} to={mapFor ? mapFor.to_city : ''} tripDays={1} />
     </div>
   );
 }

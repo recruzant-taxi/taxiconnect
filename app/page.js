@@ -34,7 +34,7 @@ export default function Home() {
   const router = useRouter();
 
   useEffect(() => {
-    if (session) router.replace('/dashboard');
+    if (session) router.replace('/bookings');
   }, [session, router]);
 
   return (

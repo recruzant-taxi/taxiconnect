@@ -6,15 +6,16 @@ import { BOOKING_STATUS, FEATURE_LABELS } from '@/lib/labels';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import { distanceText } from '@/lib/location';
 
-export default function BookingCard({ booking, typeName, footer, distance }) {
+export default function BookingCard({ booking, typeName, footer, distance, actions }) {
   const st = BOOKING_STATUS[booking.status] || BOOKING_STATUS.open;
   const round = booking.trip_type === 'round_trip';
   const near = distance !== undefined ? distanceText(distance) : '';
   return (
+    <div className="overflow-hidden rounded-3xl bg-white shadow-[0_2px_10px_rgba(11,58,143,0.08)]">
     <Link
       href={`/bookings/${booking.id}`}
       onClick={() => primeBooking(booking)}
-      className="block overflow-hidden rounded-3xl bg-white p-4 shadow-[0_2px_10px_rgba(11,58,143,0.08)] active:bg-slate-50"
+      className="block p-4 active:bg-slate-50"
     >
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold text-slate-500">
@@ -53,5 +54,7 @@ export default function BookingCard({ booking, typeName, footer, distance }) {
       </div>
       {footer && <p className="mt-2 text-xs text-slate-500">{footer}</p>}
     </Link>
+    {actions}
+    </div>
   );
 }

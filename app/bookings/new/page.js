@@ -121,8 +121,11 @@ export default function NewBookingPage() {
     if (Number.isNaN(pickup.getTime()) || pickup <= new Date()) {
       return setError('Pickup ka time aage ka hona chahiye.');
     }
-    if (form.customer_phone && !/^[6-9]\d{9}$/.test(form.customer_phone)) {
-      return setError('Customer ka 10 digit mobile number sahi likhein ya khali chhodein.');
+    if (form.customer_name.trim().length < 2) {
+      return setError('Customer ka naam likhna zaroori hai.');
+    }
+    if (!/^[6-9]\d{9}$/.test(form.customer_phone)) {
+      return setError('Customer ka sahi 10 digit mobile number likhna zaroori hai.');
     }
 
     setSaving(true);
@@ -310,12 +313,12 @@ export default function NewBookingPage() {
         )}
 
         <div>
-          <span className="label">Customer ki detail (optional)</span>
+          <span className="label">Customer ki detail (zaroori)</span>
           <div className="grid grid-cols-2 gap-3">
-            <input className="input" placeholder="Customer ka naam" value={form.customer_name} onChange={(e) => setField('customer_name', e.target.value)} />
-            <input className="input" inputMode="numeric" maxLength={10} placeholder="10 digit mobile" value={form.customer_phone} onChange={(e) => setField('customer_phone', e.target.value.replace(/\D/g, ''))} />
+            <input className="input" placeholder="Customer ka naam" required value={form.customer_name} onChange={(e) => setField('customer_name', e.target.value)} />
+            <input className="input" inputMode="numeric" maxLength={10} placeholder="10 digit mobile" required value={form.customer_phone} onChange={(e) => setField('customer_phone', e.target.value.replace(/\D/g, ''))} />
           </div>
-          <p className="mt-1 text-xs text-slate-500">Yeh sirf aapko aur assign hue driver ko dikhegi.</p>
+          <p className="mt-1 text-xs text-slate-500">Yeh sirf aapko aur assign hue driver ko dikhegi, market me kisi ko nahi.</p>
         </div>
 
         <div>

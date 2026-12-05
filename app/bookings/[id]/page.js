@@ -135,6 +135,13 @@ export default function BookingDetailPage() {
     };
   }, [startedMine, dropLat, dropLon]);
 
+  const loaded = Boolean(d && d.booking);
+  useEffect(() => {
+    if (!loaded || !window.location.hash) return;
+    const el = document.querySelector(window.location.hash);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [loaded]);
+
   if (session === undefined || (session && d === undefined)) {
     return <BookingPreview booking={getPrimed(id)} />;
   }
@@ -298,7 +305,7 @@ export default function BookingDetailPage() {
 
       {/* Driver ka hissa */}
       {!iAmAgent && booking.status === 'open' && !myRequest && (
-        <div className="card space-y-3">
+        <div id="accept" className="card scroll-mt-20 space-y-3">
           <h2 className="font-semibold text-slate-800">Yeh booking lena chahte hain?</h2>
           {eligible.length === 0 ? (
             <p className="text-sm text-amber-800">
@@ -425,7 +432,7 @@ export default function BookingDetailPage() {
       )}
 
       {(iAmAgent || iAmAssignedDriver) && ['assigned', 'started', 'completed'].includes(booking.status) && (
-        <CommissionPanel booking={booking} me={me} agentName={agent?.full_name} />
+        <div id="payment"><CommissionPanel booking={booking} me={me} agentName={agent?.full_name} /></div>
       )}
 
       {(iAmAgent || iAmAssignedDriver) && booking.status === 'completed' && (
