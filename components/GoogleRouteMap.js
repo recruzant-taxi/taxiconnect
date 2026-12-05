@@ -21,7 +21,7 @@ function loadGoogle() {
     const s = document.createElement('script');
     s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(KEY)}&v=weekly&loading=async&callback=__tcGmapsReady`;
     s.async = true;
-    s.onerror = () => reject(new Error('Google Maps load nahi hua.'));
+    s.onerror = () => reject(new Error('Google ki script load nahi hui (internet ya key ka naam check karein).'));
     document.head.appendChild(s);
   });
   loader.catch(() => {
@@ -43,7 +43,7 @@ export default function GoogleRouteMap({ from, to, pickupAddress, tripDays, onFa
     window.__tcGmapsAuthFail = () => {
       if (cancelled) return;
       setState({ status: 'error' });
-      if (onFail) onFail(new Error('Google Maps auth failed'));
+      if (onFail) onFail('Key galat hai, billing band hai, ya website restriction me aapka domain nahi hai (Google Cloud > Credentials dekhein).');
     };
 
     (async () => {
@@ -56,12 +56,14 @@ export default function GoogleRouteMap({ from, to, pickupAddress, tripDays, onFa
         if (cancelled || !box.current) return;
 
         const origin = pickupAddress ? `${pickupAddress}, ${from}, India` : `${from}, India`;
-        const { routes } = await Route.computeRoutes({
-          origin,
-          destination: `${to}, India`,
-          travelMode: 'DRIVING',
-          fields: ['path', 'distanceMeters', 'durationMillis'],
-        });
+        const request = { origin, destination: `${to}, India`, travelMode: 'DRIVING' };
+        let routes;
+        try {
+          ({ routes } = await Route.computeRoutes({ ...request, fields: ['path', 'distanceMeters', 'durationMillis'] }));
+        } catch (first) {
+          // Koi extra field na chale to sirf path maang kar km khud nikaal lenge
+          ({ routes } = await Route.computeRoutes({ ...request, fields: ['path'] }));
+        }
         if (cancelled) return;
         if (!routes || !routes[0] || !routes[0].path || routes[0].path.length < 2) throw new Error('Route nahi mila.');
 
@@ -88,7 +90,14 @@ export default function GoogleRouteMap({ from, to, pickupAddress, tripDays, onFa
       } catch (e) {
         if (!cancelled) {
           setState({ status: 'error' });
-          if (onFail) onFail(e);
+          const raw = String((e && e.message) || e || '').slice(0, 200);
+          let why = raw;
+          if (/routes api|PERMISSION_DENIED|has not been used|403|not enabled/i.test(raw)) {
+            why = 'Google Cloud me Routes API enable nahi hai (ya key us API tak restricted nahi). ' + raw;
+          } else if (/referer|referrer|RefererNotAllowed/i.test(raw)) {
+            why = 'Key ki website restriction me aapka domain nahi hai. ' + raw;
+          }
+          if (onFail) onFail(why);
         }
       }
     })();
