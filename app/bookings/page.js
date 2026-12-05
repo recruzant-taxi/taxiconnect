@@ -27,6 +27,7 @@ export default function BookingsMarketPage() {
   const [loadError, setLoadError] = useState('');
   const [cityFilter, setCityFilter] = useState('');
   const [tripFilter, setTripFilter] = useState('');
+  const [locWaitOver, setLocWaitOver] = useState(false);
 
   useEffect(() => {
     if (session === null) router.replace('/login');
@@ -59,6 +60,12 @@ export default function BookingsMarketPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // Location ka max 2.5 second intezaar, taaki list baar baar upar neeche na ho
+  useEffect(() => {
+    const t = setTimeout(() => setLocWaitOver(true), 2500);
+    return () => clearTimeout(t);
+  }, []);
 
   const q = cityFilter.trim().toLowerCase();
   const ranked = useMemo(() => {
@@ -111,12 +118,12 @@ export default function BookingsMarketPage() {
       </div>
 
       {loadError && <p className="rounded-2xl bg-red-50 px-3 py-2 text-sm text-red-700">{loadError}</p>}
-      {rows === undefined && <CardSkeleton />}
+      {(rows === undefined || (loc === undefined && !locWaitOver)) && <CardSkeleton />}
 
-      {rows !== undefined && ranked.length === 0 && (
+      {rows !== undefined && (loc !== undefined || locWaitOver) && ranked.length === 0 && (
         <div className="card text-center text-sm text-slate-500">Abhi koi booking nahi hai.</div>
       )}
-      {ranked.slice(0, shown).map(({ x, d }) => (
+      {rows !== undefined && (loc !== undefined || locWaitOver) && ranked.slice(0, shown).map(({ x, d }) => (
         <BookingCard
           key={x.id}
           booking={x}
@@ -125,7 +132,7 @@ export default function BookingsMarketPage() {
           footer={x.agent_id === me ? 'Aapki booking' : myRequests.includes(x.id) ? 'Aapne accept kar rakhi hai' : ''}
         />
       ))}
-      {hasMore && <div ref={ref} className="py-4 text-center text-xs text-slate-400">Aur bookings load ho rahi hain...</div>}
+      {hasMore && (loc !== undefined || locWaitOver) && <div ref={ref} className="py-4 text-center text-xs text-slate-400">Aur bookings load ho rahi hain...</div>}
     </div>
   );
 }

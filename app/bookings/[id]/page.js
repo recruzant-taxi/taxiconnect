@@ -11,6 +11,8 @@ import CommissionPanel from '@/components/CommissionPanel';
 import RatingPanel from '@/components/RatingPanel';
 import RouteMapCard from '@/components/RouteMapCard';
 import { distanceKm, getPositionOnce } from '@/lib/location';
+import { getPrimed } from '@/lib/bookingCache';
+import BookingPreview from '@/components/BookingPreview';
 
 function Person({ p, fallback }) {
   if (!p) return <span>{fallback}</span>;
@@ -134,7 +136,7 @@ export default function BookingDetailPage() {
   }, [startedMine, dropLat, dropLon]);
 
   if (session === undefined || (session && d === undefined)) {
-    return <p className="py-10 text-center text-slate-500">Load ho raha hai...</p>;
+    return <BookingPreview booking={getPrimed(id)} />;
   }
   if (!session) return null;
   if (d.error) return <div className="card text-sm text-red-700">{d.error}</div>;
@@ -240,6 +242,7 @@ export default function BookingDetailPage() {
           <div>
             {(booking.booking_no || booking.trip_type) && (
               <p className="text-xs font-semibold text-slate-500">
+                {booking.edited_at ? 'Badla gaya · ' : ''}
                 {booking.booking_no ? `ID: TC${booking.booking_no}` : ''}
                 {booking.booking_no && booking.trip_type ? ' · ' : ''}
                 {booking.trip_type === 'round_trip' ? 'Round Trip' : booking.trip_type ? 'One Way' : ''}
@@ -481,6 +484,11 @@ export default function BookingDetailPage() {
           <button onClick={completeTrip} disabled={busy === 'status'} className="btn-primary">
             Trip poori hui
           </button>
+        )}
+        {iAmAgent && booking.status === 'open' && (
+          <Link href={`/bookings/${id}/edit`} className="btn-dark">
+            Booking edit karein
+          </Link>
         )}
         {iAmAgent && ['open', 'assigned'].includes(booking.status) && (
           <button

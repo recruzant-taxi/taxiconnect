@@ -67,9 +67,9 @@ export default function ExpiryBanner() {
   const more = items.length - 1;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pt-3">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[4.75rem] z-20 mx-auto max-w-3xl px-4">
       <div
-        className={`flex items-start gap-3 rounded-2xl px-4 py-3 text-sm ${
+        className={`pointer-events-auto flex items-start gap-3 rounded-2xl px-4 py-3 text-sm shadow-lg ${
           anyExpired ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'
         }`}
         role="alert"

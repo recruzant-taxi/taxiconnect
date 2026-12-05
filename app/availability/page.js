@@ -9,6 +9,7 @@ import { FEATURE_LABELS, VEHICLE_ROLES } from '@/lib/labels';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import MarketTabs from '@/components/MarketTabs';
 import MarketHeader from '@/components/MarketHeader';
+import CardSkeleton from '@/components/Skeleton';
 import { useMyLocation } from '@/lib/useMyLocation';
 import { useInfinite } from '@/lib/useInfinite';
 import { sortByNearest, distanceText } from '@/lib/location';
@@ -18,6 +19,11 @@ export default function AvailabilityBoardPage() {
   const session = useSession();
   const { profile } = useProfile(session);
   const { loc, refresh } = useMyLocation(profile);
+  const [locWaitOver, setLocWaitOver] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLocWaitOver(true), 2500);
+    return () => clearTimeout(t);
+  }, []);
 
   const [items, setItems] = useState(undefined);
   const [people, setPeople] = useState({});
@@ -178,8 +184,8 @@ export default function AvailabilityBoardPage() {
       )}
       {loadError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{loadError}</p>}
 
-      {items === undefined ? (
-        <p className="py-6 text-center text-slate-500">Load ho raha hai...</p>
+      {items === undefined || (loc === undefined && !locWaitOver) ? (
+        <CardSkeleton />
       ) : ranked.length === 0 ? (
         <div className="card text-center text-sm text-slate-500">
           Abhi koi khali gaadi nahi mili. Filter badal kar dekhein ya baad me aayein.
