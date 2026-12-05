@@ -6,6 +6,13 @@
   body {
     @apply bg-surface text-slate-800 antialiased;
   }
+  /* Touch par 300ms ka intezaar hatata hai, tap turant chalta hai */
+  a, button, input, select, textarea, label, [role='button'], [role='switch'], [role='radio'] {
+    touch-action: manipulation;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
 }
 
 @layer components {

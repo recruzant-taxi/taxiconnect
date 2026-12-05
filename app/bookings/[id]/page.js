@@ -10,6 +10,7 @@ import { formatDateTime, formatMoney } from '@/lib/format';
 import CommissionPanel from '@/components/CommissionPanel';
 import RatingPanel from '@/components/RatingPanel';
 import RouteMapCard from '@/components/RouteMapCard';
+import { distanceKm, getPositionOnce } from '@/lib/location';
 
 function Person({ p, fallback }) {
   if (!p) return <span>{fallback}</span>;
@@ -36,6 +37,7 @@ export default function BookingDetailPage() {
   const [pickVehicle, setPickVehicle] = useState('');
   const [reqMessage, setReqMessage] = useState('');
   const [phone, setPhone] = useState(null);
+  const [nearDrop, setNearDrop] = useState(false);
 
   useEffect(() => {
     if (session === null) router.replace('/login');
@@ -109,6 +111,28 @@ export default function BookingDetailPage() {
     load();
   }, [load]);
 
+  // Driver drop location ke paas pahunche to yaad dilao (sirf tab jab location ki permission pehle se di hui ho)
+  const startedMine =
+    d && d.booking && d.booking.status === 'started' && session && d.booking.assigned_driver_id === session.user.id;
+  const dropLat = d && d.booking ? d.booking.to_lat : null;
+  const dropLon = d && d.booking ? d.booking.to_lon : null;
+  useEffect(() => {
+    if (!startedMine || typeof dropLat !== 'number' || typeof dropLon !== 'number') return;
+    if (!navigator.permissions || !navigator.permissions.query) return;
+    let active = true;
+    navigator.permissions
+      .query({ name: 'geolocation' })
+      .then(async (r) => {
+        if (r.state !== 'granted') return;
+        const pos = await getPositionOnce(6000);
+        if (active && pos && distanceKm(pos, { lat: dropLat, lon: dropLon }) <= 5) setNearDrop(true);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [startedMine, dropLat, dropLon]);
+
   if (session === undefined || (session && d === undefined)) {
     return <p className="py-10 text-center text-slate-500">Load ho raha hai...</p>;
   }
@@ -177,6 +201,31 @@ export default function BookingDetailPage() {
     if (!window.confirm('Is driver ko booking assign karni hai?')) return Promise.resolve();
     return run('assign', () => supabase.rpc('assign_booking', { p_request_id: requestId }), 'Booking assign ho gayi.');
   };
+  async function finishTrip(rpcName, confirmText, okAgent, okDriver) {
+    if (confirmText && !window.confirm(confirmText)) return;
+    setBusy('status');
+    setMsg(null);
+    const pos = iAmAssignedDriver ? await getPositionOnce() : null;
+    const { data, error } = await supabase.rpc(rpcName, { p_booking: id, p_lat: pos ? pos.lat : null, p_lon: pos ? pos.lon : null });
+    setBusy('');
+    if (error) {
+      setMsg({ type: 'err', text: error.message });
+      return;
+    }
+    setNearDrop(false);
+    setMsg({ type: 'ok', text: data && data.hold ? okAgent : okDriver });
+    await load();
+  }
+  const completeTrip = () =>
+    finishTrip(
+      'complete_booking',
+      'Trip poori ho gayi?',
+      'Trip poori mark ho gayi. Driver ke drop confirm karne tak commission hold rahegi.',
+      'Trip poori ho gayi. Commission 24 ghante baad release hone layak hogi (dispute na hone par).'
+    );
+  const confirmDrop = () =>
+    finishTrip('confirm_drop', 'Customer drop ho gaya hai?', '', 'Drop confirm ho gaya. Commission 24 ghante baad release hone layak hogi.');
+
   const setStatus = (status, okText, confirmText) => {
     if (confirmText && !window.confirm(confirmText)) return Promise.resolve();
     return run('status', () => supabase.rpc('set_booking_status', { p_booking: id, p_status: status }), okText);
@@ -380,6 +429,47 @@ export default function BookingDetailPage() {
         <RatingPanel booking={booking} me={me} />
       )}
 
+      {nearDrop && booking.status === 'started' && (
+        <div className="rounded-2xl bg-green-50 px-4 py-3 text-sm text-green-800">
+          Aap drop location ke paas hain. Customer drop ho gaya ho to neeche <b>Trip poori hui</b> dabayein.
+        </div>
+      )}
+
+      {iAmAssignedDriver && booking.status === 'completed' && booking.payment_hold && (
+        <div className="card space-y-2 bg-amber-50">
+          <p className="text-sm text-amber-900">
+            Agent ne trip poori mark ki hai. Customer drop ho gaya ho to confirm karein. Agar nahi hua, to neeche Commission
+            section se dispute karein.
+          </p>
+          <button onClick={confirmDrop} disabled={busy === 'status'} className="btn-primary">
+            Haan, customer drop ho gaya
+          </button>
+        </div>
+      )}
+
+      {(iAmAgent || iAmAssignedDriver) && booking.status === 'completed' && (booking.payment_hold || booking.release_after) && (
+        <div className={`card space-y-1 text-sm ${booking.payment_hold ? 'bg-amber-50' : ''}`}>
+          <h2 className="font-semibold text-slate-800">Commission release</h2>
+          {booking.payment_hold ? (
+            <p className="text-slate-700">
+              Commission hold par hai, driver ke drop confirm karne ka intezaar hai
+              {booking.hold_until ? ` (${formatDateTime(booking.hold_until)} tak)` : ''}.
+            </p>
+          ) : (
+            <p className="text-slate-700">
+              {formatDateTime(booking.release_after)} ke baad commission release hone layak hogi, agar tab tak koi dispute na ho.
+            </p>
+          )}
+          {booking.drop_distance_km !== null && booking.drop_distance_km !== undefined && (
+            <p className="text-xs text-slate-500">
+              {booking.drop_verified
+                ? 'Drop location verified ✓'
+                : `Driver ki location drop se ~${Math.round(Number(booking.drop_distance_km))} km door thi`}
+            </p>
+          )}
+        </div>
+      )}
+
       {/* Status buttons */}
       <div className="flex flex-wrap gap-2">
         {iAmAssignedDriver && booking.status === 'assigned' && (
@@ -388,11 +478,7 @@ export default function BookingDetailPage() {
           </button>
         )}
         {(iAmAgent || iAmAssignedDriver) && booking.status === 'started' && (
-          <button
-            onClick={() => setStatus('completed', 'Trip poori ho gayi.', 'Trip poori ho gayi?')}
-            disabled={busy === 'status'}
-            className="btn-primary"
-          >
+          <button onClick={completeTrip} disabled={busy === 'status'} className="btn-primary">
             Trip poori hui
           </button>
         )}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -24,8 +24,10 @@ async function showBrowserNotification(n) {
 export default function NotificationBell({ userId }) {
   const pathname = usePathname();
   const [count, setCount] = useState(0);
+  const lastRefresh = useRef(0);
 
   const refresh = useCallback(async () => {
+    lastRefresh.current = Date.now();
     const { count: c } = await supabase
       .from('user_notifications')
       .select('id', { count: 'exact', head: true })
@@ -63,8 +65,12 @@ export default function NotificationBell({ userId }) {
     };
   }, [userId, refresh]);
 
+  // Page badalne par bar bar na poochein: sirf notifications page se wapas aane par ya 60 second baad
+  const prevPath = useRef(pathname);
   useEffect(() => {
-    refresh();
+    const leftNotifications = prevPath.current === '/notifications' && pathname !== '/notifications';
+    prevPath.current = pathname;
+    if (leftNotifications || Date.now() - lastRefresh.current > 60000) refresh();
   }, [pathname, refresh]);
 
   return (

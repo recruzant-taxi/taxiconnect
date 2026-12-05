@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -16,9 +16,15 @@ export default function ExpiryBanner() {
   const uid = session?.user?.id;
   const [items, setItems] = useState([]);
   const [hidden, setHidden] = useState(false);
+  const lastFetch = useRef(0);
+  const prevPath = useRef(pathname);
 
   useEffect(() => {
     if (!uid) return;
+    const leftDocuments = prevPath.current === '/documents' && pathname !== '/documents';
+    prevPath.current = pathname;
+    if (!leftDocuments && lastFetch.current && Date.now() - lastFetch.current < 5 * 60 * 1000) return;
+    lastFetch.current = Date.now();
     let active = true;
     (async () => {
       const [d, v] = await Promise.all([

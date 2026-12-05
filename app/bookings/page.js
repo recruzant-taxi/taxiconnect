@@ -11,6 +11,7 @@ import BookingCard from '@/components/BookingCard';
 import MarketTabs from '@/components/MarketTabs';
 import MarketHeader from '@/components/MarketHeader';
 import ShortcutTiles from '@/components/ShortcutTiles';
+import CardSkeleton from '@/components/Skeleton';
 
 // Market: sabhi users ki open bookings. Aapki location se jaane wali sabse upar,
 // phir scroll karne par paas ke shehron ki bookings.
@@ -76,11 +77,8 @@ export default function BookingsMarketPage() {
 
   const { shown, ref, hasMore } = useInfinite(ranked.length);
 
-  if (session === undefined || (session && profile === undefined)) {
-    return <p className="py-10 text-center text-slate-500">Load ho raha hai...</p>;
-  }
+  if (session === undefined) return <CardSkeleton />;
   if (!session) return null;
-  if (!profile) return <div className="card text-sm">Profile abhi load nahi hui. Page refresh karein.</div>;
 
   const me = session.user.id;
   const typeName = (id) => types.find((t) => t.id === id)?.name || '';
@@ -113,7 +111,7 @@ export default function BookingsMarketPage() {
       </div>
 
       {loadError && <p className="rounded-2xl bg-red-50 px-3 py-2 text-sm text-red-700">{loadError}</p>}
-      {rows === undefined && <p className="py-6 text-center text-slate-500">Load ho raha hai...</p>}
+      {rows === undefined && <CardSkeleton />}
 
       {rows !== undefined && ranked.length === 0 && (
         <div className="card text-center text-sm text-slate-500">Abhi koi booking nahi hai.</div>

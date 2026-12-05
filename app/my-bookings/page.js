@@ -6,6 +6,7 @@ import { supabase } from '@/lib/supabase';
 import { useSession, useProfile } from '@/lib/hooks';
 import { BOOKING_ROLES, BOOKING_STATUS } from '@/lib/labels';
 import BookingCard from '@/components/BookingCard';
+import CardSkeleton from '@/components/Skeleton';
 
 function Group({ title, items, render }) {
   if (!items.length) return null;
@@ -142,7 +143,7 @@ export default function MyBookingsPage() {
       )}
 
       {loadError && <p className="rounded-2xl bg-red-50 px-3 py-2 text-sm text-red-700">{loadError}</p>}
-      {rows === undefined && <p className="py-6 text-center text-slate-500">Load ho raha hai...</p>}
+      {rows === undefined && <CardSkeleton />}
 
       {rows !== undefined && activeTab === 'posted' && (
         <>

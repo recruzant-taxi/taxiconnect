@@ -1,4 +1,4 @@
-# TaxiConnect India - Round 1 to 6b
+# TaxiConnect India - Round 1 to 7
 
 Round 1: login (email + password), role chunna, profile aur KYC document upload, dashboard.
 Round 2: gaadi add karna (RC upload), khali gaadi post karna, khali gaadiyon ka board (filter ke saath).
@@ -6,6 +6,13 @@ Round 3: booking post (rate + commission), driver accept, agent assign, trip sta
 Round 5: commission paid flow (UTR proof, dono taraf ki confirmation), rating, subscription payment (Razorpay), payment account change request, admin panel, Terms aur Privacy pages.
 Round 4: free Trip Bill / GST Invoice maker (English PDF, duty slip + toll receipts merged into one PDF, share link), phone number after assign, install-as-app (PWA).
 Round 6: Taxi Sanchalak jaisa naya look (TaxiConnect ka blue + yellow theme wahi), neeche bottom navigation (Market, My Bookings, +, Chat, Profile), Market me Bookings / Khali Gaadi tabs, My Bookings me Posted / Received tabs + search + filter, naye booking cards (Total, Driver ka rate, Commission), Profile hub (/account), aur booking kholne par **Route aur km ka map**. Koi purana function hataya nahi gaya, sab Profile hub, Dashboard ya Market me mil jayenge.
+
+### Round 7 (booking complete flow, speed, Google Maps)
+- **Booking complete:** Driver "Trip poori hui" dabaye to GPS se drop shehar ki doori check hoti hai (30 km ke andar = verified) aur commission 24 ghante baad release hone layak. Agar agent pehle poori mark kare, to commission **hold** hoti hai jab tak driver "customer drop ho gaya" confirm na kare (48 ghante). Driver drop ke paas ho to app yaad dilata hai.
+- **Speed:** tap delay hata, session/profile yaad rakhe jaate hain, loading skeleton, bell/banner kam baar query, indexes.
+- **Google Maps (optional):** Vercel me `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` daalo to map Google ka, nahi to free OpenStreetMap. Google me dikkat aaye to apne aap OpenStreetMap par chala jata hai.
+- **SQL:** `sql/round7_completion_and_speed.sql` chalao (round6b ke baad, deploy se pehle).
+- **Abhi bhi baaki:** asli escrow (paisa rokna aur release). Abhi sirf release ke niyam aur status app me hain, paisa nahi hilta.
 
 ### Round 6b (market, notifications, documents)
 - **+ button:** Booking post, Khali gaadi, Invoice, teeno sabhi users ko.

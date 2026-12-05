@@ -106,7 +106,7 @@ export default function NewAvailabilityPage() {
     setSaving(true);
     let at = null;
     try {
-      at = await geocode(`${form.from_city.trim()}, India`);
+      at = await Promise.race([geocode(`${form.from_city.trim()}, India`), new Promise((resolve) => setTimeout(() => resolve(null), 3500))]);
     } catch {
       at = null; // location na mile to bhi post ho jayegi
     }

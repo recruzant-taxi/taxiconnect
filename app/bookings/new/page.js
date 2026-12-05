@@ -130,8 +130,10 @@ export default function NewBookingPage() {
     // Shehron ki location save karte hain, taaki Market me nearby sort ho sake (na mile to bhi booking post hogi)
     let coords = {};
     try {
-      const a = await geocode(`${form.from_city.trim()}, India`);
-      const b = await geocode(`${form.to_city.trim()}, India`);
+      const slow = (p) => Promise.race([p, new Promise((resolve) => setTimeout(() => resolve(null), 3500))]);
+      const [a, b] = await slow(
+        Promise.all([geocode(`${form.from_city.trim()}, India`), geocode(`${form.to_city.trim()}, India`)])
+      ) || [null, null];
       coords = {
         from_lat: a ? a.lat : null,
         from_lon: a ? a.lon : null,
