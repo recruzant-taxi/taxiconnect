@@ -29,19 +29,28 @@ export async function POST(request) {
   const entity = event?.payload?.payment?.entity;
   const orderId = entity?.order_id;
   const paymentId = entity?.id;
+  const amount = Number(entity?.amount);
+  const currency = entity?.currency;
   const okEvent = event?.event === 'payment.captured' || event?.event === 'order.paid';
   if (!okEvent || !orderId || !paymentId) return NextResponse.json({ ok: true, ignored: true });
 
   const admin = adminClient();
   const { data: pay } = await admin
     .from('payments')
-    .select('id, user_id, status')
+    .select('id, user_id, status, amount')
     .eq('razorpay_order_id', orderId)
     .maybeSingle();
   if (!pay) return NextResponse.json({ ok: true, ignored: true });
+  if (currency !== 'INR' || !Number.isFinite(amount) || amount !== Math.round(Number(pay.amount) * 100)) {
+    return NextResponse.json({ error: 'Payment amount or currency mismatch.' }, { status: 400 });
+  }
 
   if (pay.status !== 'paid') {
-    await admin.from('payments').update({ razorpay_payment_id: paymentId }).eq('id', pay.id);
+    const { error: updateError } = await admin
+      .from('payments')
+      .update({ razorpay_payment_id: paymentId })
+      .eq('id', pay.id);
+    if (updateError) return NextResponse.json({ error: 'Could not update payment record.' }, { status: 500 });
     const { error } = await admin.rpc('activate_monthly_subscription', { p_user: pay.user_id, p_payment_id: pay.id });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   }
