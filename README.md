@@ -7,6 +7,11 @@ Round 5: commission paid flow (UTR proof, dono taraf ki confirmation), rating, s
 Round 4: free Trip Bill / GST Invoice maker (English PDF, duty slip + toll receipts merged into one PDF, share link), phone number after assign, install-as-app (PWA).
 Round 6: Taxi Sanchalak jaisa naya look (TaxiConnect ka blue + yellow theme wahi), neeche bottom navigation (Market, My Bookings, +, Chat, Profile), Market me Bookings / Khali Gaadi tabs, My Bookings me Posted / Received tabs + search + filter, naye booking cards (Total, Driver ka rate, Commission), Profile hub (/account), aur booking kholne par **Route aur km ka map**. Koi purana function hataya nahi gaya, sab Profile hub, Dashboard ya Market me mil jayenge.
 
+### Round 9b (Google km)
+- Map Leaflet/OpenStreetMap ka hi hai, lekin **km aur samay ab Google Maps ke hisaab se** dikhta hai (`app/api/route-km/route.js`, key server par rehti hai).
+- Setup: Google Cloud me **Routes API** enable karein, API key banayein (billing account zaroori), key ko "Routes API" tak restrict karein, aur Vercel/`.env.local` me `GOOGLE_MAPS_API_KEY` daalein. Redeploy karein.
+- Key na ho ya Google na chale to app apne aap purane OpenStreetMap km par chala jata hai (card par "andaza" likha aata hai).
+
 ### Round 9 (home = market, sabhi roles, per-booking chat)
 - Login ke baad seedha **Market** khulta hai.
 - **Sabhi roles** booking, gaadi aur khali gaadi post kar sakte hain (KYC approved hone par). SQL: `sql/round9_all_roles_chat.sql` (round6b, 7, 8 ke baad, deploy se pehle).

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import { geocode, getRoute, formatDuration } from '@/lib/maps';
+import { getGoogleRoute } from '@/lib/googleRoute';
 
 const pin = (L, label, color) =>
   L.divIcon({
@@ -23,16 +24,34 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
 
     (async () => {
       try {
-        const start =
-          (pickupAddress && (await geocode(`${pickupAddress}, ${from}`))) || (await geocode(`${from}, India`));
-        const end = await geocode(`${to}, India`);
+        // Km aur samay Google se; na mile to purana OpenStreetMap tarika
+        const g = await getGoogleRoute({ from, to, pickupAddress });
+        if (cancelled) return;
+
+        let start = g ? g.start : null;
+        let end = g ? g.end : null;
+        if (!g) {
+          start =
+            (pickupAddress && (await geocode(`${pickupAddress}, ${from}`))) || (await geocode(`${from}, India`));
+          end = await geocode(`${to}, India`);
+        }
         if (cancelled) return;
         if (!start || !end) {
           setState({ status: 'notfound' });
           return;
         }
-        const route = await getRoute(start, end);
+
+        // Map par line OSRM se (sirf dikhane ke liye). Wo na chale aur Google ka km mil gaya ho to seedhi line.
+        let route = null;
+        try {
+          route = await getRoute(start, end);
+        } catch (e) {
+          if (!g) throw e;
+        }
         if (cancelled) return;
+        const coords = route ? route.coords : [[start.lat, start.lon], [end.lat, end.lon]];
+        const km = g ? g.km : route.km;
+        const minutes = g ? g.minutes : route.minutes;
 
         const L = (await import('leaflet')).default;
         if (cancelled || !box.current) return;
@@ -42,11 +61,11 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
           maxZoom: 18,
           attribution: '© OpenStreetMap contributors',
         }).addTo(map);
-        const line = L.polyline(route.coords, { color: '#0B3A8F', weight: 5, opacity: 0.9 }).addTo(map);
+        const line = L.polyline(coords, { color: '#0B3A8F', weight: 5, opacity: 0.9 }).addTo(map);
         L.marker([start.lat, start.lon], { icon: pin(L, 'A', '#0B3A8F') }).addTo(map);
         L.marker([end.lat, end.lon], { icon: pin(L, 'B', '#E0A800') }).addTo(map);
         map.fitBounds(line.getBounds(), { padding: [28, 28] });
-        setState({ status: 'ok', km: route.km, minutes: route.minutes });
+        setState({ status: 'ok', km, minutes, google: Boolean(g) });
       } catch (e) {
         if (!cancelled) setState({ status: 'error', message: e.message });
       }
@@ -64,7 +83,7 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
         <div className="grid grid-cols-2 gap-2">
           <div className="stat">
             <p className="text-lg font-bold text-brand">{Math.round(state.km)} km</p>
-            <p className="text-[11px] text-slate-500">{from} se {to} tak (road)</p>
+            <p className="text-[11px] text-slate-500">{from} se {to} tak ({state.google ? 'Google road' : 'road, andaza'})</p>
           </div>
           <div className="stat">
             <p className="text-lg font-bold text-brand">{formatDuration(state.minutes)}</p>
@@ -86,8 +105,10 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
 
       {state.status === 'ok' && (
         <p className="text-xs text-slate-500">
-          Yeh ek taraf ka sabse chhota road route hai, andaza hai. Asli km chalne ke raaste par alag ho sakta hai
-          {tripDays > 1 ? ' aur multi-day trip me total km isse zyada hoga' : ''}.
+          {state.google
+            ? 'Km aur samay Google Maps ke hisaab se, ek taraf ka. Map par line sirf dikhane ke liye hai.'
+            : 'Yeh ek taraf ka sabse chhota road route hai, andaza hai. Asli km chalne ke raaste par alag ho sakta hai.'}
+          {tripDays > 1 ? ' Multi-day trip me total km isse zyada hoga.' : ''}
         </p>
       )}
     </div>
