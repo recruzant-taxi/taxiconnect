@@ -13,6 +13,7 @@ import RouteMapCard from '@/components/RouteMapCard';
 import { distanceKm, getPositionOnce } from '@/lib/location';
 import { getPrimed } from '@/lib/bookingCache';
 import BookingPreview from '@/components/BookingPreview';
+import { useT } from '@/lib/i18n/provider';
 
 function Person({ p, fallback }) {
   if (!p) return <span>{fallback}</span>;
@@ -29,6 +30,7 @@ function Person({ p, fallback }) {
 }
 
 export default function BookingDetailPage() {
+  const tx = useT();
   const { id } = useParams();
   const router = useRouter();
   const session = useSession();
@@ -150,8 +152,8 @@ export default function BookingDetailPage() {
   if (d.notFound) {
     return (
       <div className="card space-y-3 text-sm text-slate-700">
-        <p>Yeh booking nahi mili, ya aapko isse dekhne ka haq nahi hai.</p>
-        <Link href="/bookings" className="btn-primary">Bookings par wapas</Link>
+        <p>{tx("Yeh booking nahi mili, ya aapko isse dekhne ka haq nahi hai.")}</p>
+        <Link href="/bookings" className="btn-primary">{tx("Bookings par wapas")}</Link>
       </div>
     );
   }
@@ -186,7 +188,7 @@ export default function BookingDetailPage() {
       return;
     }
     if (!data) {
-      setMsg({ type: 'err', text: 'Phone number is not available for this booking.' });
+      setMsg({ type: 'err', text: tx("Phone number is not available for this booking.") });
       return;
     }
     setPhone(data);
@@ -202,13 +204,13 @@ export default function BookingDetailPage() {
           vehicle_id: pickVehicle,
           message: reqMessage.trim() || null,
         }),
-      'Aapka request agent ko bhej diya gaya.'
+      tx("Aapka request agent ko bhej diya gaya.")
     );
   const withdraw = (requestId) =>
-    run('withdraw', () => supabase.from('booking_requests').delete().eq('id', requestId), 'Request wapas le li.');
+    run('withdraw', () => supabase.from('booking_requests').delete().eq('id', requestId), tx("Request wapas le li."));
   const assign = (requestId) => {
-    if (!window.confirm('Is driver ko booking assign karni hai?')) return Promise.resolve();
-    return run('assign', () => supabase.rpc('assign_booking', { p_request_id: requestId }), 'Booking assign ho gayi.');
+    if (!window.confirm(tx("Is driver ko booking assign karni hai?"))) return Promise.resolve();
+    return run('assign', () => supabase.rpc('assign_booking', { p_request_id: requestId }), tx("Booking assign ho gayi."));
   };
   async function finishTrip(rpcName, confirmText, okAgent, okDriver) {
     if (confirmText && !window.confirm(confirmText)) return;
@@ -228,12 +230,12 @@ export default function BookingDetailPage() {
   const completeTrip = () =>
     finishTrip(
       'complete_booking',
-      'Trip poori ho gayi?',
-      'Trip poori mark ho gayi. Driver ke drop confirm karne tak commission hold rahegi.',
-      'Trip poori ho gayi. Commission 24 ghante baad release hone layak hogi (dispute na hone par).'
+      tx("Trip poori ho gayi?"),
+      tx("Trip poori mark ho gayi. Driver ke drop confirm karne tak commission hold rahegi."),
+      tx("Trip poori ho gayi. Commission 24 ghante baad release hone layak hogi (dispute na hone par).")
     );
   const confirmDrop = () =>
-    finishTrip('confirm_drop', 'Customer drop ho gaya hai?', '', 'Drop confirm ho gaya. Commission 24 ghante baad release hone layak hogi.');
+    finishTrip('confirm_drop', tx("Customer drop ho gaya hai?"), '', tx("Drop confirm ho gaya. Commission 24 ghante baad release hone layak hogi."));
 
   const setStatus = (status, okText, confirmText) => {
     if (confirmText && !window.confirm(confirmText)) return Promise.resolve();
@@ -242,17 +244,17 @@ export default function BookingDetailPage() {
 
   return (
     <div className="space-y-4">
-      <Link href={iAmAgent ? '/my-bookings' : '/bookings'} className="text-sm text-brand">← Bookings</Link>
+      <Link href={iAmAgent ? '/my-bookings' : '/bookings'} className="text-sm text-brand">{tx("← Bookings")}</Link>
 
       <div className="card">
         <div className="flex items-start justify-between gap-3">
           <div>
             {(booking.booking_no || booking.trip_type) && (
               <p className="text-xs font-semibold text-slate-500">
-                {booking.edited_at ? 'Badla gaya · ' : ''}
-                {booking.booking_no ? `ID: TC${booking.booking_no}` : ''}
+                {booking.edited_at ? tx("Badla gaya · ") : ''}
+                {booking.booking_no ? tx("ID: TC{0}", [booking.booking_no]) : ''}
                 {booking.booking_no && booking.trip_type ? ' · ' : ''}
-                {booking.trip_type === 'round_trip' ? 'Round Trip' : booking.trip_type ? 'One Way' : ''}
+                {booking.trip_type === 'round_trip' ? tx("Round Trip") : booking.trip_type ? tx("One Way") : ''}
               </p>
             )}
             <h1 className="text-2xl font-bold text-slate-800">
@@ -260,28 +262,28 @@ export default function BookingDetailPage() {
             </h1>
             <p className="text-sm text-slate-600">
               {typeName} · {formatDateTime(booking.pickup_time)}
-              {booking.trip_days > 1 ? ` · ${booking.trip_days} din` : ''}
+              {booking.trip_days > 1 ? tx(" · {0} din", [booking.trip_days]) : ''}
             </p>
           </div>
-          <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${st.cls}`}>{st.text}</span>
+          <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${st.cls}`}>{tx(st.text)}</span>
         </div>
 
         {booking.required_features?.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {booking.required_features.map((k) => (
               <span key={k} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600">
-                {FEATURE_LABELS[k] || k}
+                {tx(FEATURE_LABELS[k]) || k}
               </span>
             ))}
           </div>
         )}
-        {booking.pickup_address && <p className="mt-2 text-sm text-slate-600">Pickup: {booking.pickup_address}</p>}
+        {booking.pickup_address && <p className="mt-2 text-sm text-slate-600">{tx("Pickup:")}{" "}{booking.pickup_address}</p>}
         {booking.note && <p className="mt-1 text-sm text-slate-500">{booking.note}</p>}
 
         <div className="mt-4 rounded-xl bg-slate-50 p-3 text-sm">
-          <div className="flex justify-between"><span className="text-slate-600">Driver ka rate</span><b>{formatMoney(booking.driver_rate)}</b></div>
-          <div className="flex justify-between"><span className="text-slate-600">Commission</span><b>{formatMoney(booking.commission)} <span className="font-normal text-slate-400">({pct.toFixed(0)}%)</span></b></div>
-          <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-base"><span className="font-semibold">Total</span><b className="text-brand">{formatMoney(booking.total_amount)}</b></div>
+          <div className="flex justify-between"><span className="text-slate-600">{tx("Driver ka rate")}</span><b>{formatMoney(booking.driver_rate)}</b></div>
+          <div className="flex justify-between"><span className="text-slate-600">{tx("Commission")}</span><b>{formatMoney(booking.commission)} <span className="font-normal text-slate-400">({pct.toFixed(0)}%)</span></b></div>
+          <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-base"><span className="font-semibold">{tx("Total")}</span><b className="text-brand">{formatMoney(booking.total_amount)}</b></div>
         </div>
       </div>
 
@@ -289,37 +291,36 @@ export default function BookingDetailPage() {
 
       {msg && (
         <p className={`rounded-lg px-3 py-2 text-sm ${msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-          {msg.text}
+          {tx(msg.text)}
         </p>
       )}
 
       {!iAmAgent && (
         <div className="card text-sm">
-          <p className="text-slate-500">Agent</p>
+          <p className="text-slate-500">{tx("Agent")}</p>
           <p className="mt-1"><Person p={agent} fallback="Agent" /></p>
           <Link href={`/messages/${booking.agent_id}?booking=${booking.id}`} className="btn-ghost mt-3">
-            Agent se chat karein
-          </Link>
+            {tx("Agent se chat karein")}</Link>
         </div>
       )}
 
       {/* Driver ka hissa */}
       {!iAmAgent && booking.status === 'open' && !myRequest && (
         <div id="accept" className="card scroll-mt-20 space-y-3">
-          <h2 className="font-semibold text-slate-800">Yeh booking lena chahte hain?</h2>
+          <h2 className="font-semibold text-slate-800">{tx("Yeh booking lena chahte hain?")}</h2>
           {eligible.length === 0 ? (
             <p className="text-sm text-amber-800">
-              Aapke paas is booking ke liye match karti approved gaadi nahi hai ({typeName}
-              {booking.required_features?.length ? ' aur zaroori suvidhayen' : ''}).{' '}
-              <Link href="/vehicles" className="font-semibold underline">Meri gaadiyan</Link>
+              {tx("Aapke paas is booking ke liye match karti approved gaadi nahi hai (")}{typeName}
+              {booking.required_features?.length ? tx(" aur zaroori suvidhayen") : ''}).{' '}
+              <Link href="/vehicles" className="font-semibold underline">{tx("Meri gaadiyan")}</Link>
             </p>
           ) : (
             <>
               {eligible.length > 1 && (
                 <div>
-                  <label className="label" htmlFor="pv">Kaun si gaadi se?</label>
+                  <label className="label" htmlFor="pv">{tx("Kaun si gaadi se?")}</label>
                   <select id="pv" className="input" value={pickVehicle} onChange={(e) => setPickVehicle(e.target.value)}>
-                    <option value="">Chunein...</option>
+                    <option value="">{tx("Chunein...")}</option>
                     {eligible.map((v) => (
                       <option key={v.id} value={v.id}>{v.reg_number}{v.model_name ? ` - ${v.model_name}` : ''}</option>
                     ))}
@@ -327,19 +328,18 @@ export default function BookingDetailPage() {
                 </div>
               )}
               {eligible.length === 1 && (
-                <p className="text-sm text-slate-600">Gaadi: <b>{eligible[0].reg_number}</b></p>
+                <p className="text-sm text-slate-600">{tx("Gaadi:")}{" "}<b>{eligible[0].reg_number}</b></p>
               )}
               <input
                 className="input"
-                placeholder="Agent ke liye chhota message (optional)"
+                placeholder={tx("Agent ke liye chhota message (optional)")}
                 value={reqMessage}
                 onChange={(e) => setReqMessage(e.target.value)}
               />
               <p className="text-xs text-slate-500">
-                Commission {formatMoney(booking.commission)} assign hone ke baad agent ko dena hoga.
-              </p>
+                {tx("Commission")}{" "}{formatMoney(booking.commission)} {" "}{tx("assign hone ke baad agent ko dena hoga.")}</p>
               <button disabled={busy === 'request' || !pickVehicle} onClick={sendRequest} className="btn-primary w-full">
-                {busy === 'request' ? 'Bhej raha hai...' : 'Main yeh booking lunga'}
+                {busy === 'request' ? tx("Bhej raha hai...") : tx("Main yeh booking lunga")}
               </button>
             </>
           )}
@@ -348,25 +348,24 @@ export default function BookingDetailPage() {
 
       {!iAmAgent && myRequest && booking.status === 'open' && (
         <div className="card text-sm">
-          <p className="text-green-700">Aapka request bhej diya gaya hai. Agent ke assign karne ka intezaar karein.</p>
+          <p className="text-green-700">{tx("Aapka request bhej diya gaya hai. Agent ke assign karne ka intezaar karein.")}</p>
           <button onClick={() => withdraw(myRequest.id)} disabled={busy === 'withdraw'} className="btn-ghost mt-3">
-            Request wapas lein
-          </button>
+            {tx("Request wapas lein")}</button>
         </div>
       )}
 
       {!iAmAgent && !iAmAssignedDriver && myRequest && booking.status !== 'open' && (
-        <div className="card text-sm text-slate-600">Yeh booking kisi aur driver ko assign ho gayi ya band ho gayi.</div>
+        <div className="card text-sm text-slate-600">{tx("Yeh booking kisi aur driver ko assign ho gayi ya band ho gayi.")}</div>
       )}
 
       {/* Agent ka hissa: requests */}
       {iAmAgent && booking.status === 'open' && (
         <div className="space-y-3">
           <h2 className="text-lg font-bold text-slate-800">
-            Drivers ke requests <span className="text-sm font-normal text-slate-400">({requests.length})</span>
+            {tx("Drivers ke requests")}{" "}<span className="text-sm font-normal text-slate-400">({requests.length})</span>
           </h2>
           {requests.length === 0 && (
-            <div className="card text-center text-sm text-slate-500">Abhi kisi driver ne accept nahi kiya.</div>
+            <div className="card text-center text-sm text-slate-500">{tx("Abhi kisi driver ne accept nahi kiya.")}</div>
           )}
           {requests.map((r) => {
             const v = vehicles[r.vehicle_id];
@@ -381,9 +380,9 @@ export default function BookingDetailPage() {
                 )}
                 {r.message && <p className="mt-1 text-slate-500">“{r.message}”</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Link href={`/messages/${r.driver_id}?booking=${booking.id}`} className="btn-ghost">Chat</Link>
+                  <Link href={`/messages/${r.driver_id}?booking=${booking.id}`} className="btn-ghost">{tx("Chat")}</Link>
                   <button onClick={() => assign(r.id)} disabled={busy === 'assign'} className="btn-primary">
-                    {busy === 'assign' ? 'Ruko...' : 'Assign karein'}
+                    {busy === 'assign' ? tx("Ruko...") : tx("Assign karein")}
                   </button>
                 </div>
               </div>
@@ -395,16 +394,16 @@ export default function BookingDetailPage() {
       {/* Assign hone ke baad */}
       {['assigned', 'started', 'completed'].includes(booking.status) && (iAmAgent || iAmAssignedDriver) && (
         <div className="card space-y-2 text-sm">
-          <h2 className="font-semibold text-slate-800">Assign hua driver aur gaadi</h2>
+          <h2 className="font-semibold text-slate-800">{tx("Assign hua driver aur gaadi")}</h2>
           <p><Person p={assignedDriver} fallback="Driver" /></p>
           {assignedVehicle && (
             <p className="text-slate-600">
-              Gaadi: <b>{assignedVehicle.reg_number}</b>{assignedVehicle.model_name ? ` · ${assignedVehicle.model_name}` : ''}
+              {tx("Gaadi:")}{" "}<b>{assignedVehicle.reg_number}</b>{assignedVehicle.model_name ? ` · ${assignedVehicle.model_name}` : ''}
             </p>
           )}
           {priv && (priv.customer_name || priv.customer_phone) && (
             <div className="rounded-xl bg-slate-50 p-3">
-              <p className="text-xs text-slate-500">Customer</p>
+              <p className="text-xs text-slate-500">{tx("Customer")}</p>
               <p className="font-medium">{priv.customer_name || '—'}</p>
               {priv.customer_phone && <p className="text-slate-700">+{priv.customer_phone}</p>}
             </div>
@@ -413,19 +412,18 @@ export default function BookingDetailPage() {
             href={`/messages/${iAmAgent ? booking.assigned_driver_id : booking.agent_id}?booking=${booking.id}`}
             className="btn-ghost"
           >
-            Chat karein
-          </Link>
+            {tx("Chat karein")}</Link>
           {iAmAgent || iAmAssignedDriver ? (
             <div className="flex flex-wrap gap-2 pt-1">
               {phone ? (
                 <>
-                  <a href={`tel:+${phone}`} className="btn-primary">Call +{phone}</a>
-                  <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="btn-ghost">WhatsApp</a>
+                  <a href={`tel:+${phone}`} className="btn-primary">{tx("Call +")}{phone}</a>
+                  <a href={`https://wa.me/${phone}`} target="_blank" rel="noreferrer" className="btn-ghost">{tx("WhatsApp")}</a>
                 </>
               ) : (
-                <button onClick={showPhone} className="btn-ghost">Show contact number</button>
+                <button onClick={showPhone} className="btn-ghost">{tx("Show contact number")}</button>
               )}
-              <Link href={`/invoices/new?booking=${booking.id}`} className="btn-accent">Create invoice / bill</Link>
+              <Link href={`/invoices/new?booking=${booking.id}`} className="btn-accent">{tx("Create invoice / bill")}</Link>
             </div>
           ) : null}
         </div>
@@ -441,40 +439,34 @@ export default function BookingDetailPage() {
 
       {nearDrop && booking.status === 'started' && (
         <div className="rounded-2xl bg-green-50 px-4 py-3 text-sm text-green-800">
-          Aap drop location ke paas hain. Customer drop ho gaya ho to neeche <b>Trip poori hui</b> dabayein.
-        </div>
+          {tx("Aap drop location ke paas hain. Customer drop ho gaya ho to neeche")}{" "}<b>{tx("Trip poori hui")}</b> {" "}{tx("dabayein.")}</div>
       )}
 
       {iAmAssignedDriver && booking.status === 'completed' && booking.payment_hold && (
         <div className="card space-y-2 bg-amber-50">
           <p className="text-sm text-amber-900">
-            Agent ne trip poori mark ki hai. Customer drop ho gaya ho to confirm karein. Agar nahi hua, to neeche Commission
-            section se dispute karein.
-          </p>
+            {tx("Agent ne trip poori mark ki hai. Customer drop ho gaya ho to confirm karein. Agar nahi hua, to neeche Commission section se dispute karein.")}</p>
           <button onClick={confirmDrop} disabled={busy === 'status'} className="btn-primary">
-            Haan, customer drop ho gaya
-          </button>
+            {tx("Haan, customer drop ho gaya")}</button>
         </div>
       )}
 
       {(iAmAgent || iAmAssignedDriver) && booking.status === 'completed' && (booking.payment_hold || booking.release_after) && (
         <div className={`card space-y-1 text-sm ${booking.payment_hold ? 'bg-amber-50' : ''}`}>
-          <h2 className="font-semibold text-slate-800">Commission release</h2>
+          <h2 className="font-semibold text-slate-800">{tx("Commission release")}</h2>
           {booking.payment_hold ? (
             <p className="text-slate-700">
-              Commission hold par hai, driver ke drop confirm karne ka intezaar hai
-              {booking.hold_until ? ` (${formatDateTime(booking.hold_until)} tak)` : ''}.
+              {tx("Commission hold par hai, driver ke drop confirm karne ka intezaar hai")}{booking.hold_until ? tx(" ({0} tak)", [formatDateTime(booking.hold_until)]) : ''}.
             </p>
           ) : (
             <p className="text-slate-700">
-              {formatDateTime(booking.release_after)} ke baad commission release hone layak hogi, agar tab tak koi dispute na ho.
-            </p>
+              {formatDateTime(booking.release_after)} {" "}{tx("ke baad commission release hone layak hogi, agar tab tak koi dispute na ho.")}</p>
           )}
           {booking.drop_distance_km !== null && booking.drop_distance_km !== undefined && (
             <p className="text-xs text-slate-500">
               {booking.drop_verified
-                ? 'Drop location verified ✓'
-                : `Driver ki location drop se ~${Math.round(Number(booking.drop_distance_km))} km door thi`}
+                ? tx("Drop location verified ✓")
+                : tx("Driver ki location drop se ~{0} km door thi", [Math.round(Number(booking.drop_distance_km))])}
             </p>
           )}
         </div>
@@ -483,28 +475,24 @@ export default function BookingDetailPage() {
       {/* Status buttons */}
       <div className="flex flex-wrap gap-2">
         {iAmAssignedDriver && booking.status === 'assigned' && (
-          <button onClick={() => setStatus('started', 'Trip start ho gayi.')} disabled={busy === 'status'} className="btn-primary">
-            Trip start karein
-          </button>
+          <button onClick={() => setStatus('started', tx("Trip start ho gayi."))} disabled={busy === 'status'} className="btn-primary">
+            {tx("Trip start karein")}</button>
         )}
         {(iAmAgent || iAmAssignedDriver) && booking.status === 'started' && (
           <button onClick={completeTrip} disabled={busy === 'status'} className="btn-primary">
-            Trip poori hui
-          </button>
+            {tx("Trip poori hui")}</button>
         )}
         {iAmAgent && booking.status === 'open' && (
           <Link href={`/bookings/${id}/edit`} className="btn-dark">
-            Booking edit karein
-          </Link>
+            {tx("Booking edit karein")}</Link>
         )}
         {iAmAgent && ['open', 'assigned'].includes(booking.status) && (
           <button
-            onClick={() => setStatus('cancelled', 'Booking cancel ho gayi.', 'Booking cancel karni hai?')}
+            onClick={() => setStatus('cancelled', tx("Booking cancel ho gayi."), tx("Booking cancel karni hai?"))}
             disabled={busy === 'status'}
             className="btn-ghost text-red-600"
           >
-            Booking cancel karein
-          </button>
+            {tx("Booking cancel karein")}</button>
         )}
       </div>
     </div>

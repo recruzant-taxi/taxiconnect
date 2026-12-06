@@ -1,4 +1,4 @@
-# TaxiConnect India - Round 1 to 9
+# TaxiConnect India - Round 1 to 10
 
 Round 1: login (email + password), role chunna, profile aur KYC document upload, dashboard.
 Round 2: gaadi add karna (RC upload), khali gaadi post karna, khali gaadiyon ka board (filter ke saath).
@@ -7,12 +7,13 @@ Round 5: commission paid flow (UTR proof, dono taraf ki confirmation), rating, s
 Round 4: free Trip Bill / GST Invoice maker (English PDF, duty slip + toll receipts merged into one PDF, share link), phone number after assign, install-as-app (PWA).
 Round 6: Taxi Sanchalak jaisa naya look (TaxiConnect ka blue + yellow theme wahi), neeche bottom navigation (Market, My Bookings, +, Chat, Profile), Market me Bookings / Khali Gaadi tabs, My Bookings me Posted / Received tabs + search + filter, naye booking cards (Total, Driver ka rate, Commission), Profile hub (/account), aur booking kholne par **Route aur km ka map**. Koi purana function hataya nahi gaya, sab Profile hub, Dashboard ya Market me mil jayenge.
 
-### Round 10 (Google map panel + Ola km, card par km)
-- **Map ab Google Maps ka apna panel hai** (iframe, koi key ya payment nahi). Leaflet hata diya gaya.
-- **Km aur samay Ola Maps se** (`app/api/route-km/route.js`, key `OLA_MAPS_API_KEY` server par). Booking card aur booking detail me bhi dikhta hai.
-- **Pehle SQL chalayein:** `sql/round10_route_km.sql` (Supabase > SQL Editor), code deploy karne se PEHLE. Bina iske booking post nahi hogi.
-- Nayi booking banate ya shehar badalne par km apne aap save hota hai. Purani booking me pehli baar "Map me dekhein" dabane par save hota hai.
-- Ola key na ho ya na chale to map phir bhi dikhta hai, bas km/samay nahi dikhta (wajah likhi aati hai).
+### Round 10 (Language: English default, Hindi, Hinglish)
+- **Signup par** pehle language chunni padti hai (English / हिन्दी / Hinglish), phir poora app usi me chalta hai. Language account me save hoti hai, to doosre phone par login karne par bhi wahi rehti hai.
+- Baad me badalne ke liye: **Profile > General > Language**. Page reload nahi hota. (Login se pehle upar dropdown bhi hai.)
+- App ka lagbhag saara text translate hota hai (`tx("...")` har jagah). Kisi text ka translation na ho to wo Hinglish me hi dikhta hai.
+- Naya text likhte waqt: component me `const tx = useT();` (import `@/lib/i18n/provider`) aur `tx("Hinglish text")`. English/Hindi translation `lib/i18n/en.js` aur `lib/i18n/hi.js` me key = wahi Hinglish text.
+- Nayi language jodne ke liye: `lib/i18n/<code>.js` banao, `lib/i18n/index.js` me `DICTS` aur `LANGS` me jodo.
+- Abhi translate nahi: admin panel, Terms/Privacy pages, invoice PDF (hamesha English), aur database se aane wali notifications (jaise "Nayi booking: ..."), jo save hui hui bhasha me hi dikhti hain.
 
 ### Round 9 (home = market, sabhi roles, per-booking chat)
 - Login ke baad seedha **Market** khulta hai.

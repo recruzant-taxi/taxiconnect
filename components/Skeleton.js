@@ -1,7 +1,11 @@
+'use client';
+
+import { useT } from '@/lib/i18n/provider';
 // Data aane se pehle card jaisa dhancha, taaki app tez lage
 export default function CardSkeleton({ count = 3 }) {
+  const tx = useT();
   return (
-    <div className="space-y-3" aria-busy="true" aria-label="Load ho raha hai">
+    <div className="space-y-3" aria-busy="true" aria-label={tx("Load ho raha hai")}>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="animate-pulse rounded-3xl bg-white p-4 shadow-sm">
           <div className="h-3 w-1/3 rounded bg-slate-200" />

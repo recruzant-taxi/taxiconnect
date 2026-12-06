@@ -8,8 +8,10 @@ import { useSession } from '@/lib/hooks';
 import { BOOKING_STATUS, UUID_RE } from '@/lib/labels';
 import { formatDateTime, formatMoney, formatTime } from '@/lib/format';
 import MapModal from '@/components/MapModal';
+import { useT } from '@/lib/i18n/provider';
 
 export default function ChatThreadPage() {
+  const tx = useT();
   const { userId } = useParams();
   const router = useRouter();
   const session = useSession();
@@ -131,9 +133,9 @@ export default function ChatThreadPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctx, session]);
 
-  if (!valid) return <div className="card text-sm text-slate-700">Yeh chat link sahi nahi hai.</div>;
+  if (!valid) return <div className="card text-sm text-slate-700">{tx("Yeh chat link sahi nahi hai.")}</div>;
   if (session === undefined || !ctx || (session && msgs === undefined)) {
-    return <p className="py-10 text-center text-slate-500">Load ho raha hai...</p>;
+    return <p className="py-10 text-center text-slate-500">{tx("Load ho raha hai...")}</p>;
   }
   if (!session) return null;
 
@@ -172,8 +174,8 @@ export default function ChatThreadPage() {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <Link href="/messages" className="text-sm text-brand">← Chat</Link>
-        <h1 className="text-xl font-bold text-slate-800">{other?.full_name || 'User'}</h1>
+        <Link href="/messages" className="text-sm text-brand">{tx("← Chat")}</Link>
+        <h1 className="text-xl font-bold text-slate-800">{other?.full_name || tx("User")}</h1>
         {other?.city && <p className="text-xs text-slate-500">{other.city}</p>}
       </div>
 
@@ -181,28 +183,28 @@ export default function ChatThreadPage() {
         <div className="card space-y-2 p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-slate-500">
-              ID: TC{booking.booking_no} · {round ? 'Round Trip' : 'One Way'}
+              {tx("ID: TC")}{booking.booking_no} · {round ? tx("Round Trip") : tx("One Way")}
             </p>
-            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${st.cls}`}>{st.text}</span>
+            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${st.cls}`}>{tx(st.text)}</span>
           </div>
           <p className="font-bold text-slate-800">{booking.from_city} {round ? '⇄' : '→'} {booking.to_city}</p>
           <p className="text-xs font-semibold text-red-500">{formatDateTime(booking.pickup_time)}</p>
           <div className="grid grid-cols-3 gap-2">
-            <div className="stat"><p className="text-sm font-bold">{formatMoney(booking.total_amount)}</p><p className="text-[11px] text-slate-500">Total</p></div>
-            <div className="stat"><p className="text-sm font-bold text-green-700">{formatMoney(booking.driver_rate)}</p><p className="text-[11px] text-slate-500">Driver ka rate</p></div>
-            <div className="stat"><p className="text-sm font-bold text-red-500">{formatMoney(booking.commission)}</p><p className="text-[11px] text-slate-500">Commission</p></div>
+            <div className="stat"><p className="text-sm font-bold">{formatMoney(booking.total_amount)}</p><p className="text-[11px] text-slate-500">{tx("Total")}</p></div>
+            <div className="stat"><p className="text-sm font-bold text-green-700">{formatMoney(booking.driver_rate)}</p><p className="text-[11px] text-slate-500">{tx("Driver ka rate")}</p></div>
+            <div className="stat"><p className="text-sm font-bold text-red-500">{formatMoney(booking.commission)}</p><p className="text-[11px] text-slate-500">{tx("Commission")}</p></div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => setMapOpen(true)} className="btn-ghost px-3 py-2 text-xs">Map dekhein</button>
-            <Link href={`/bookings/${booking.id}`} className="btn-ghost px-3 py-2 text-xs">Booking dekhein</Link>
+            <button onClick={() => setMapOpen(true)} className="btn-ghost px-3 py-2 text-xs">{tx("Map dekhein")}</button>
+            <Link href={`/bookings/${booking.id}`} className="btn-ghost px-3 py-2 text-xs">{tx("Booking dekhein")}</Link>
             {!iAmAgent && booking.status === 'open' && (
-              <Link href={`/bookings/${booking.id}#accept`} className="btn-primary px-3 py-2 text-xs">Accept karein</Link>
+              <Link href={`/bookings/${booking.id}#accept`} className="btn-primary px-3 py-2 text-xs">{tx("Accept karein")}</Link>
             )}
             {iAmAgent && booking.status === 'open' && (
-              <Link href={`/bookings/${booking.id}/edit`} className="btn-dark px-3 py-2 text-xs">Edit</Link>
+              <Link href={`/bookings/${booking.id}/edit`} className="btn-dark px-3 py-2 text-xs">{tx("Edit")}</Link>
             )}
             {booking.status !== 'open' && (
-              <Link href={`/bookings/${booking.id}#payment`} className="btn-dark px-3 py-2 text-xs">Payment</Link>
+              <Link href={`/bookings/${booking.id}#payment`} className="btn-dark px-3 py-2 text-xs">{tx("Payment")}</Link>
             )}
           </div>
         </div>
@@ -210,44 +212,42 @@ export default function ChatThreadPage() {
 
       {avail && (
         <div className="card space-y-2 p-4">
-          <p className="text-xs font-semibold text-slate-500">Khali gaadi{iOwnVehiclePost ? ' · Aapki post' : ''}</p>
-          <p className="font-bold text-slate-800">{avail.from_city}{avail.to_city ? ` → ${avail.to_city}` : ' → kahin bhi'}</p>
+          <p className="text-xs font-semibold text-slate-500">{tx("Khali gaadi")}{iOwnVehiclePost ? tx(" · Aapki post") : ''}</p>
+          <p className="font-bold text-slate-800">{avail.from_city}{avail.to_city ? ` → ${avail.to_city}` : tx(" → kahin bhi")}</p>
           <p className="text-xs text-slate-600">
-            {formatDateTime(avail.available_from)} se {formatDateTime(avail.available_till)} tak
-            {avail.expected_price !== null && avail.expected_price !== undefined ? ` · Expected ${formatMoney(avail.expected_price)}` : ''}
+            {formatDateTime(avail.available_from)} {" "}{tx("se")}{" "}{formatDateTime(avail.available_till)} {" "}{tx("tak")}{avail.expected_price !== null && avail.expected_price !== undefined ? tx(" · Expected {0}", [formatMoney(avail.expected_price)]) : ''}
           </p>
           <div className="flex flex-wrap gap-2">
-            {avail.to_city && <button onClick={() => setMapOpen(true)} className="btn-ghost px-3 py-2 text-xs">Map dekhein</button>}
+            {avail.to_city && <button onClick={() => setMapOpen(true)} className="btn-ghost px-3 py-2 text-xs">{tx("Map dekhein")}</button>}
             {!iOwnVehiclePost && (
               <>
-                <button onClick={openShare} className="btn-primary px-3 py-2 text-xs">Meri booking share karein</button>
+                <button onClick={openShare} className="btn-primary px-3 py-2 text-xs">{tx("Meri booking share karein")}</button>
                 <Link
                   href={`/bookings/new?offer=${userId}&from=${encodeURIComponent(avail.from_city)}&to=${encodeURIComponent(avail.to_city || '')}`}
                   className="btn-ghost px-3 py-2 text-xs"
                 >
-                  Nayi booking dein
-                </Link>
+                  {tx("Nayi booking dein")}</Link>
               </>
             )}
           </div>
-          <p className="text-xs text-slate-500">Booking post karna zaroori nahi, aap chat karke bhi baat pakki kar sakte hain.</p>
+          <p className="text-xs text-slate-500">{tx("Booking post karna zaroori nahi, aap chat karke bhi baat pakki kar sakte hain.")}</p>
         </div>
       )}
 
       {shareOpen && avail && !iOwnVehiclePost && (
         <div className="card space-y-2 p-4">
-          <h2 className="text-sm font-bold text-slate-800">Apni kaunsi booking bhejni hai?</h2>
-          {mine === undefined && <p className="text-sm text-slate-500">Load ho raha hai...</p>}
+          <h2 className="text-sm font-bold text-slate-800">{tx("Apni kaunsi booking bhejni hai?")}</h2>
+          {mine === undefined && <p className="text-sm text-slate-500">{tx("Load ho raha hai...")}</p>}
           {mine && mine.length === 0 && (
-            <p className="text-sm text-slate-500">Aapki koi open booking nahi hai. Chat karke baat kar sakte hain ya nayi booking dein.</p>
+            <p className="text-sm text-slate-500">{tx("Aapki koi open booking nahi hai. Chat karke baat kar sakte hain ya nayi booking dein.")}</p>
           )}
           {(mine || []).map((b) => (
             <div key={b.id} className="flex items-center justify-between gap-2 rounded-2xl bg-surface p-3">
               <div className="min-w-0 text-sm">
-                <p className="font-semibold text-slate-800">TC{b.booking_no} · {b.from_city} → {b.to_city}</p>
+                <p className="font-semibold text-slate-800">{tx("TC")}{b.booking_no} · {b.from_city} → {b.to_city}</p>
                 <p className="text-xs text-slate-500">{formatDateTime(b.pickup_time)} · {formatMoney(b.total_amount)}</p>
               </div>
-              <button onClick={() => shareBooking(b)} disabled={sending} className="btn-primary shrink-0 px-3 py-2 text-xs">Bhejein</button>
+              <button onClick={() => shareBooking(b)} disabled={sending} className="btn-primary shrink-0 px-3 py-2 text-xs">{tx("Bhejein")}</button>
             </div>
           ))}
         </div>
@@ -255,7 +255,7 @@ export default function ChatThreadPage() {
 
       <div className="card h-[45vh] space-y-2 overflow-y-auto bg-slate-50">
         {msgs.length === 0 && (
-          <p className="py-10 text-center text-sm text-slate-400">Abhi koi message nahi. Pehla message bhejein.</p>
+          <p className="py-10 text-center text-sm text-slate-400">{tx("Abhi koi message nahi. Pehla message bhejein.")}</p>
         )}
         {msgs.map((m) => {
           const mineMsg = m.sender_id === me;
@@ -265,11 +265,10 @@ export default function ChatThreadPage() {
                 <p className="whitespace-pre-wrap break-words">{m.body}</p>
                 {m.booking_id && ctx.availability && (
                   <Link href={`/bookings/${m.booking_id}`} className={`mt-1 inline-block text-xs font-semibold underline ${mineMsg ? 'text-accent' : 'text-brand'}`}>
-                    Booking dekhein
-                  </Link>
+                    {tx("Booking dekhein")}</Link>
                 )}
                 <p className={`mt-1 text-[10px] ${mineMsg ? 'text-blue-200' : 'text-slate-400'}`}>
-                  {formatTime(m.created_at)}{mineMsg && m.read_at ? ' · dekha' : ''}
+                  {formatTime(m.created_at)}{mineMsg && m.read_at ? tx(" · dekha") : ''}
                 </p>
               </div>
             </div>
@@ -281,8 +280,8 @@ export default function ChatThreadPage() {
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       <form onSubmit={send} className="flex gap-2">
-        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Message likhein..." maxLength={2000} />
-        <button type="submit" disabled={sending || !text.trim()} className="btn-primary">Bhejein</button>
+        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder={tx("Message likhein...")} maxLength={2000} />
+        <button type="submit" disabled={sending || !text.trim()} className="btn-primary">{tx("Bhejein")}</button>
       </form>
 
       <MapModal

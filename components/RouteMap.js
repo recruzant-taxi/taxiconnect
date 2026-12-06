@@ -1,36 +1,63 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { formatDuration } from '@/lib/maps';
-import { getOlaRoute } from '@/lib/olaRoute';
+import { useEffect, useRef, useState } from 'react';
+import 'leaflet/dist/leaflet.css';
+import { geocode, getRoute, formatDuration } from '@/lib/maps';
+import { useT } from '@/lib/i18n/provider';
 
-// Map Google Maps ka apna panel (iframe) hai, bina key ke. Km aur samay upar Ola Maps se dikhte hain.
-function embedUrl(from, to, pickupAddress) {
-  const a = pickupAddress ? `${pickupAddress}, ${from}, India` : `${from}, India`;
-  const b = `${to}, India`;
-  return `https://maps.google.com/maps?saddr=${encodeURIComponent(a)}&daddr=${encodeURIComponent(b)}&dirflg=d&output=embed&hl=en`;
-}
+const pin = (L, label, color) =>
+  L.divIcon({
+    className: '',
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+    html: `<div style="width:30px;height:30px;border-radius:9999px;background:${color};color:#fff;font:700 14px system-ui;display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.35)">${label}</div>`,
+  });
 
-export default function RouteMap({ from, to, pickupAddress, tripDays, onResult }) {
+export default function RouteMap({ from, to, pickupAddress, tripDays }) {
+  const tx = useT();
+  const box = useRef(null);
   const [state, setState] = useState({ status: 'loading' });
 
   useEffect(() => {
     let cancelled = false;
+    let map = null;
     setState({ status: 'loading' });
+
     (async () => {
-      const r = await getOlaRoute({ from, to, pickupAddress });
-      if (cancelled) return;
-      if (r && !r.error) {
-        setState({ status: 'ok', km: r.km, minutes: r.minutes });
-        if (onResult) onResult(r);
-      } else {
-        setState({ status: 'error', message: (r && r.error) || 'Km nahi mil paaya.' });
+      try {
+        const start =
+          (pickupAddress && (await geocode(`${pickupAddress}, ${from}`))) || (await geocode(`${from}, India`));
+        const end = await geocode(`${to}, India`);
+        if (cancelled) return;
+        if (!start || !end) {
+          setState({ status: 'notfound' });
+          return;
+        }
+        const route = await getRoute(start, end);
+        if (cancelled) return;
+
+        const L = (await import('leaflet')).default;
+        if (cancelled || !box.current) return;
+
+        map = L.map(box.current, { scrollWheelZoom: false });
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 18,
+          attribution: '© OpenStreetMap contributors',
+        }).addTo(map);
+        const line = L.polyline(route.coords, { color: '#0B3A8F', weight: 5, opacity: 0.9 }).addTo(map);
+        L.marker([start.lat, start.lon], { icon: pin(L, 'A', '#0B3A8F') }).addTo(map);
+        L.marker([end.lat, end.lon], { icon: pin(L, 'B', '#E0A800') }).addTo(map);
+        map.fitBounds(line.getBounds(), { padding: [28, 28] });
+        setState({ status: 'ok', km: route.km, minutes: route.minutes });
+      } catch (e) {
+        if (!cancelled) setState({ status: 'error', message: e.message });
       }
     })();
+
     return () => {
       cancelled = true;
+      if (map) map.remove();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [from, to, pickupAddress]);
 
   return (
@@ -38,39 +65,32 @@ export default function RouteMap({ from, to, pickupAddress, tripDays, onResult }
       {state.status === 'ok' && (
         <div className="grid grid-cols-2 gap-2">
           <div className="stat">
-            <p className="text-lg font-bold text-brand">{Math.round(state.km)} km</p>
-            <p className="text-[11px] text-slate-500">{from} se {to} tak (road)</p>
+            <p className="text-lg font-bold text-brand">{Math.round(state.km)} {" "}{tx("km")}</p>
+            <p className="text-[11px] text-slate-500">{from} {" "}{tx("se")}{" "}{to} {" "}{tx("tak (road)")}</p>
           </div>
-          {state.minutes != null && (
-            <div className="stat">
-              <p className="text-lg font-bold text-brand">{formatDuration(state.minutes)}</p>
-              <p className="text-[11px] text-slate-500">Lagbhag samay</p>
-            </div>
-          )}
+          <div className="stat">
+            <p className="text-lg font-bold text-brand">{formatDuration(state.minutes)}</p>
+            <p className="text-[11px] text-slate-500">{tx("Lagbhag samay")}</p>
+          </div>
         </div>
       )}
-      {state.status === 'loading' && <p className="text-xs text-slate-500">Km aur samay nikal rahe hain...</p>}
-      {state.status === 'error' && (
-        <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800">Km nahi mila. Wajah: {state.message}</p>
-      )}
 
-      <div className="overflow-hidden rounded-2xl bg-slate-100">
-        <iframe
-          title={`${from} se ${to} ka route map`}
-          src={embedUrl(from, to, pickupAddress)}
-          className="h-80 w-full border-0"
-          loading="lazy"
-          allowFullScreen
-          referrerPolicy="no-referrer-when-downgrade"
-        />
+      <div className="relative overflow-hidden rounded-2xl bg-slate-100">
+        <div ref={box} className="h-64 w-full" aria-label={`${from} se ${to} ka route map`} />
+        {state.status !== 'ok' && (
+          <div className="absolute inset-0 flex items-center justify-center bg-slate-100/90 px-4 text-center text-sm text-slate-600">
+            {state.status === 'loading' && tx("Map aur route load ho raha hai...")}
+            {state.status === 'notfound' && tx("In shehron ki location nahi mili. Neeche Google Maps se dekhein.")}
+            {state.status === 'error' && state.message}
+          </div>
+        )}
       </div>
 
-      <p className="text-xs text-slate-500">
-        {state.status === 'ok'
-          ? 'Upar ka km aur samay Ola Maps ke hisaab se, ek taraf ka. Map ke andar Google apna km/samay alag se dikhata hai, jo thoda alag ho sakta hai.'
-          : 'Map Google ka hai. Neeche "Google Maps me kholein" se poora map khul jata hai.'}
-        {tripDays > 1 ? ' Multi-day trip me total km isse zyada hoga.' : ''}
-      </p>
+      {state.status === 'ok' && (
+        <p className="text-xs text-slate-500">
+          {tx("Yeh ek taraf ka sabse chhota road route hai, andaza hai. Asli km chalne ke raaste par alag ho sakta hai")}{tripDays > 1 ? ' aur multi-day trip me total km isse zyada hoga' : ''}.
+        </p>
+      )}
     </div>
   );
 }

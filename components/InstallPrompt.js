@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useT } from '@/lib/i18n/provider';
 
 export default function InstallPrompt() {
+  const tx = useT();
   const [deferred, setDeferred] = useState(null);
   const [standalone, setStandalone] = useState(true);
   const [isIos, setIsIos] = useState(false);
@@ -28,11 +30,11 @@ export default function InstallPrompt() {
   return (
     <div className="card flex flex-wrap items-center justify-between gap-3 bg-brand-light">
       <div className="text-sm">
-        <p className="font-semibold text-brand">Install TaxiConnect on your phone</p>
+        <p className="font-semibold text-brand">{tx("Install TaxiConnect on your phone")}</p>
         <p className="text-slate-600">
           {deferred
-            ? 'Open it like an app from your home screen.'
-            : 'Tap the Share button, then "Add to Home Screen".'}
+            ? tx("Open it like an app from your home screen.")
+            : tx("Tap the Share button, then \"Add to Home Screen\".")}
         </p>
       </div>
       {deferred && (
@@ -44,8 +46,7 @@ export default function InstallPrompt() {
             setDeferred(null);
           }}
         >
-          Install app
-        </button>
+          {tx("Install app")}</button>
       )}
     </div>
   );

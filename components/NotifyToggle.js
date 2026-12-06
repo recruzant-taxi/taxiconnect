@@ -3,9 +3,11 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/hooks';
+import { useT } from '@/lib/i18n/provider';
 
 // "Alerts" on/off: on karne par har nayi booking aur khali gaadi ki notification milti hai
 export default function NotifyToggle() {
+  const tx = useT();
   const session = useSession();
   const [enabled, setEnabled] = useState(undefined);
   const [note, setNote] = useState('');
@@ -53,8 +55,7 @@ export default function NotifyToggle() {
         disabled={enabled === undefined}
         className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 shadow-sm disabled:opacity-60"
       >
-        Alerts
-        <span className={`relative h-6 w-11 rounded-full transition ${enabled ? 'bg-accent' : 'bg-slate-300'}`}>
+        {tx("Alerts")}<span className={`relative h-6 w-11 rounded-full transition ${enabled ? 'bg-accent' : 'bg-slate-300'}`}>
           <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${enabled ? 'left-[22px]' : 'left-0.5'}`} />
         </span>
       </button>

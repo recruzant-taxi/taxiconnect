@@ -7,10 +7,11 @@ import { supabase } from '@/lib/supabase';
 import { useSession, useProfile } from '@/lib/hooks';
 import { FEATURE_OPTIONS, UUID_RE } from '@/lib/labels';
 import { geocode } from '@/lib/maps';
-import { getOlaRoute } from '@/lib/olaRoute';
 import { formatMoney, toLocalInputValue } from '@/lib/format';
+import { useT } from '@/lib/i18n/provider';
 
 export default function NewBookingPage() {
+  const tx = useT();
   const router = useRouter();
   const session = useSession();
   const { profile } = useProfile(session);
@@ -81,11 +82,11 @@ export default function NewBookingPage() {
   }, [session]);
 
   if (session === undefined || (session && profile === undefined)) {
-    return <p className="py-10 text-center text-slate-500">Load ho raha hai...</p>;
+    return <p className="py-10 text-center text-slate-500">{tx("Load ho raha hai...")}</p>;
   }
   if (!session) return null;
   if (!profile) {
-    return <div className="card text-sm text-slate-700">Profile abhi load nahi hui. Page refresh karein.</div>;
+    return <div className="card text-sm text-slate-700">{tx("Profile abhi load nahi hui. Page refresh karein.")}</div>;
   }
 
   function setField(name, value) {
@@ -111,22 +112,22 @@ export default function NewBookingPage() {
     setError('');
     setCreatedId('');
 
-    if (!form.vehicle_type_id) return setError('Gaadi ka type chunein.');
-    if (!form.from_city.trim() || !form.to_city.trim()) return setError('Kahan se aur kahan tak, dono likhein.');
-    if (rate <= 0) return setError('Driver ka rate likhein.');
-    if (comm < 0) return setError('Commission negative nahi ho sakta.');
+    if (!form.vehicle_type_id) return setError(tx("Gaadi ka type chunein."));
+    if (!form.from_city.trim() || !form.to_city.trim()) return setError(tx("Kahan se aur kahan tak, dono likhein."));
+    if (rate <= 0) return setError(tx("Driver ka rate likhein."));
+    if (comm < 0) return setError(tx("Commission negative nahi ho sakta."));
     if (comm * (100 - maxPct) > rate * maxPct) {
-      return setError(`Commission total ke ${maxPct}% se zyada nahi ho sakta.`);
+      return setError(tx("Commission total ke {0}% se zyada nahi ho sakta.", [maxPct]));
     }
     const pickup = new Date(form.pickup_time);
     if (Number.isNaN(pickup.getTime()) || pickup <= new Date()) {
-      return setError('Pickup ka time aage ka hona chahiye.');
+      return setError(tx("Pickup ka time aage ka hona chahiye."));
     }
     if (form.customer_name.trim().length < 2) {
-      return setError('Customer ka naam likhna zaroori hai.');
+      return setError(tx("Customer ka naam likhna zaroori hai."));
     }
     if (!/^[6-9]\d{9}$/.test(form.customer_phone)) {
-      return setError('Customer ka sahi 10 digit mobile number likhna zaroori hai.');
+      return setError(tx("Customer ka sahi 10 digit mobile number likhna zaroori hai."));
     }
 
     setSaving(true);
@@ -148,25 +149,10 @@ export default function NewBookingPage() {
       coords = {};
     }
 
-    // Card par dikhane ke liye km aur samay (Ola). Na mile to bhi booking post hogi.
-    let routeInfo = {};
-    try {
-      const r = await Promise.race([
-        getOlaRoute({ from: form.from_city.trim(), to: form.to_city.trim(), pickupAddress: form.pickup_address.trim() }),
-        new Promise((resolve) => setTimeout(() => resolve(null), 6000)),
-      ]);
-      if (r && !r.error) {
-        routeInfo = { route_km: Math.round(r.km * 10) / 10, route_minutes: r.minutes != null ? Math.round(r.minutes) : null };
-      }
-    } catch {
-      routeInfo = {};
-    }
-
     const { data, error: err } = await supabase
       .from('bookings')
       .insert({
         ...coords,
-        ...routeInfo,
         trip_type: form.trip_type,
         agent_id: session.user.id,
         vehicle_type_id: Number(form.vehicle_type_id),
@@ -198,7 +184,7 @@ export default function NewBookingPage() {
       if (privErr) {
         setSaving(false);
         setCreatedId(data.id);
-        return setError(`Booking ban gayi, lekin customer ki detail save nahi hui: ${privErr.message}`);
+        return setError(tx("Booking ban gayi, lekin customer ki detail save nahi hui: {0}", [privErr.message]));
       }
     }
 
@@ -209,17 +195,16 @@ export default function NewBookingPage() {
   return (
     <div className="mx-auto max-w-md">
       <form onSubmit={handleSubmit} className="card space-y-4">
-        <h1 className="text-xl font-bold text-brand">Nayi booking post karein</h1>
+        <h1 className="text-xl font-bold text-brand">{tx("Nayi booking post karein")}</h1>
 
         {offer && (
           <p className="rounded-lg bg-brand-light px-3 py-2 text-sm text-brand">
-            Yeh booking sirf <b>{offer.name}</b> ko dikhegi (khali gaadi offer).
-          </p>
+            {tx("Yeh booking sirf")}{" "}<b>{offer.name}</b> {" "}{tx("ko dikhegi (khali gaadi offer).")}</p>
         )}
 
         <div>
-          <span className="label">Trip ka type</span>
-          <div className="seg" role="radiogroup" aria-label="Trip ka type">
+          <span className="label">{tx("Trip ka type")}</span>
+          <div className="seg" role="radiogroup" aria-label={tx("Trip ka type")}>
             {[['one_way', 'One Way'], ['round_trip', 'Round Trip']].map(([val, label]) => (
               <button
                 key={val}
@@ -240,7 +225,7 @@ export default function NewBookingPage() {
         </div>
 
         <div>
-          <label className="label" htmlFor="vtype">Gaadi ka type</label>
+          <label className="label" htmlFor="vtype">{tx("Gaadi ka type")}</label>
           <select
             id="vtype"
             className="input"
@@ -248,16 +233,16 @@ export default function NewBookingPage() {
             onChange={(e) => setField('vehicle_type_id', e.target.value)}
             required
           >
-            <option value="">Chunein...</option>
+            <option value="">{tx("Chunein...")}</option>
             {types.map((t) => (
-              <option key={t.id} value={t.id}>{t.name} ({t.seats} seater)</option>
+              <option key={t.id} value={t.id}>{t.name} ({t.seats} {" "}{tx("seater)")}</option>
             ))}
           </select>
-          <p className="mt-1 text-xs text-slate-500">Sirf isi type ki gaadi wale driver accept kar paayenge.</p>
+          <p className="mt-1 text-xs text-slate-500">{tx("Sirf isi type ki gaadi wale driver accept kar paayenge.")}</p>
         </div>
 
         <div>
-          <span className="label">Zaroori suvidhayen (optional)</span>
+          <span className="label">{tx("Zaroori suvidhayen (optional)")}</span>
           <div className="flex flex-wrap gap-2">
             {FEATURE_OPTIONS.map((f) => (
               <label
@@ -271,7 +256,7 @@ export default function NewBookingPage() {
                   checked={form.required_features.includes(f.key)}
                   onChange={() => toggleFeature(f.key)}
                 />
-                {f.label}
+                {tx(f.label)}
               </label>
             ))}
           </div>
@@ -279,78 +264,78 @@ export default function NewBookingPage() {
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="label" htmlFor="from">Kahan se</label>
-            <input id="from" className="input" value={form.from_city} onChange={(e) => setField('from_city', e.target.value)} placeholder="Delhi" required />
+            <label className="label" htmlFor="from">{tx("Kahan se")}</label>
+            <input id="from" className="input" value={form.from_city} onChange={(e) => setField('from_city', e.target.value)} placeholder={tx("Delhi")} required />
           </div>
           <div>
-            <label className="label" htmlFor="to">Kahan tak</label>
-            <input id="to" className="input" value={form.to_city} onChange={(e) => setField('to_city', e.target.value)} placeholder="Haridwar" required />
+            <label className="label" htmlFor="to">{tx("Kahan tak")}</label>
+            <input id="to" className="input" value={form.to_city} onChange={(e) => setField('to_city', e.target.value)} placeholder={tx("Haridwar")} required />
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="label" htmlFor="pickup">Pickup ka time</label>
+            <label className="label" htmlFor="pickup">{tx("Pickup ka time")}</label>
             <input id="pickup" type="datetime-local" className="input" value={form.pickup_time} onChange={(e) => setField('pickup_time', e.target.value)} required />
           </div>
           <div>
-            <label className="label" htmlFor="days">Kitne din</label>
+            <label className="label" htmlFor="days">{tx("Kitne din")}</label>
             <input id="days" type="number" min="1" max="30" className="input" value={form.trip_days} onChange={(e) => setField('trip_days', e.target.value)} />
           </div>
         </div>
 
         <div>
-          <label className="label" htmlFor="address">Pickup address (optional)</label>
+          <label className="label" htmlFor="address">{tx("Pickup address (optional)")}</label>
           <input id="address" className="input" value={form.pickup_address} onChange={(e) => setField('pickup_address', e.target.value)} />
         </div>
 
         <div className="rounded-xl bg-slate-50 p-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label" htmlFor="rate">Driver ka rate (₹)</label>
+              <label className="label" htmlFor="rate">{tx("Driver ka rate (₹)")}</label>
               <input id="rate" type="number" min="1" inputMode="numeric" className="input" value={form.driver_rate} onChange={(e) => setField('driver_rate', e.target.value)} placeholder="1200" required />
             </div>
             <div>
-              <label className="label" htmlFor="comm">Aapka commission (₹)</label>
+              <label className="label" htmlFor="comm">{tx("Aapka commission (₹)")}</label>
               <input id="comm" type="number" min="0" inputMode="numeric" className="input" value={form.commission} onChange={(e) => setField('commission', e.target.value)} placeholder="300" />
             </div>
           </div>
           <p className="mt-3 text-sm text-slate-700">
             {formatMoney(rate)} + {formatMoney(comm)} = <b className="text-lg text-slate-900">{formatMoney(total)}</b>
-            <span className="ml-2 text-xs text-slate-500">(commission {pct.toFixed(0)}%, max {maxPct}%)</span>
+            <span className="ml-2 text-xs text-slate-500">{tx("(commission")}{" "}{pct.toFixed(0)}{tx("%, max")}{" "}{maxPct}%)</span>
           </p>
         </div>
 
         {needsPayout && (
           <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-            Commission wali booking driver ko assign karne se pehle aapka payment account verify hona zaroori hai.{' '}
-            <Link href="/payout" className="font-semibold underline">Payment account jodein</Link>
+            {tx("Commission wali booking driver ko assign karne se pehle aapka payment account verify hona zaroori hai.")}{' '}
+            <Link href="/payout" className="font-semibold underline">{tx("Payment account jodein")}</Link>
           </p>
         )}
 
         <div>
-          <span className="label">Customer ki detail (zaroori)</span>
+          <span className="label">{tx("Customer ki detail (zaroori)")}</span>
           <div className="grid grid-cols-2 gap-3">
-            <input className="input" placeholder="Customer ka naam" required value={form.customer_name} onChange={(e) => setField('customer_name', e.target.value)} />
-            <input className="input" inputMode="numeric" maxLength={10} placeholder="10 digit mobile" required value={form.customer_phone} onChange={(e) => setField('customer_phone', e.target.value.replace(/\D/g, ''))} />
+            <input className="input" placeholder={tx("Customer ka naam")} required value={form.customer_name} onChange={(e) => setField('customer_name', e.target.value)} />
+            <input className="input" inputMode="numeric" maxLength={10} placeholder={tx("10 digit mobile")} required value={form.customer_phone} onChange={(e) => setField('customer_phone', e.target.value.replace(/\D/g, ''))} />
           </div>
-          <p className="mt-1 text-xs text-slate-500">Yeh sirf aapko aur assign hue driver ko dikhegi, market me kisi ko nahi.</p>
+          <p className="mt-1 text-xs text-slate-500">{tx("Yeh sirf aapko aur assign hue driver ko dikhegi, market me kisi ko nahi.")}</p>
         </div>
 
         <div>
-          <label className="label" htmlFor="note">Note (optional)</label>
+          <label className="label" htmlFor="note">{tx("Note (optional)")}</label>
           <textarea id="note" rows={2} className="input" value={form.note} onChange={(e) => setField('note', e.target.value)} />
         </div>
 
         {error && (
           <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
             {error}{' '}
-            {createdId && <Link href={`/bookings/${createdId}`} className="font-semibold underline">Booking dekhein</Link>}
+            {createdId && <Link href={`/bookings/${createdId}`} className="font-semibold underline">{tx("Booking dekhein")}</Link>}
           </p>
         )}
 
         <button type="submit" disabled={saving} className="btn-primary w-full">
-          {saving ? 'Post ho raha hai...' : 'Booking post karein'}
+          {saving ? tx("Post ho raha hai...") : tx("Booking post karein")}
         </button>
       </form>
     </div>

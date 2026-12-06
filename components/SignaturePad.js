@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { drawnSignatureToPng, photoSignatureToPng } from '@/lib/signature';
+import { useT } from '@/lib/i18n/provider';
 
 const MAX_LEN = 110000; // database ki limit se thoda kam
 
 export default function SignaturePad({ value, onChange }) {
+  const tx = useT();
   const [mode, setMode] = useState('idle'); // 'idle' | 'draw'
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -77,10 +79,10 @@ export default function SignaturePad({ value, onChange }) {
 
   function useDrawn() {
     setMsg(null);
-    if (!hasInk.current) return setMsg('Please draw your signature first.');
+    if (!hasInk.current) return setMsg(tx("Please draw your signature first."));
     const png = drawnSignatureToPng(canvasRef.current);
-    if (!png) return setMsg('Please draw your signature first.');
-    if (png.length > MAX_LEN) return setMsg('Signature is too detailed. Please draw it a bit simpler.');
+    if (!png) return setMsg(tx("Please draw your signature first."));
+    if (png.length > MAX_LEN) return setMsg(tx("Signature is too detailed. Please draw it a bit simpler."));
     onChange(png);
     setMode('idle');
   }
@@ -88,36 +90,36 @@ export default function SignaturePad({ value, onChange }) {
   async function onFile(file) {
     if (!file) return;
     setMsg(null);
-    if (!file.type.startsWith('image/')) return setMsg('Please choose an image file.');
+    if (!file.type.startsWith('image/')) return setMsg(tx("Please choose an image file."));
     setBusy(true);
     try {
       const png = await photoSignatureToPng(file);
-      if (!png) throw new Error('No signature found in this photo. Use a dark pen on plain white paper.');
-      if (png.length > MAX_LEN) throw new Error('Image is too detailed. Try a cleaner photo.');
+      if (!png) throw new Error(tx("No signature found in this photo. Use a dark pen on plain white paper."));
+      if (png.length > MAX_LEN) throw new Error(tx("Image is too detailed. Try a cleaner photo."));
       onChange(png);
     } catch (e) {
-      setMsg(e.message || 'Could not read this image.');
+      setMsg(e.message || tx("Could not read this image."));
     }
     setBusy(false);
   }
 
   return (
     <div className="space-y-3">
-      <span className="label">Digital signature (printed on invoices)</span>
+      <span className="label">{tx("Digital signature (printed on invoices)")}</span>
 
       {value ? (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value} alt="Your signature" className="max-h-16 max-w-[220px] object-contain" />
-          <button type="button" onClick={() => onChange('')} className="text-xs font-semibold text-red-600">Remove</button>
+          <img src={value} alt={tx("Your signature")} className="max-h-16 max-w-[220px] object-contain" />
+          <button type="button" onClick={() => onChange('')} className="text-xs font-semibold text-red-600">{tx("Remove")}</button>
         </div>
       ) : (
-        <p className="text-xs text-slate-500">No signature added yet. Invoices will have a blank line for signing.</p>
+        <p className="text-xs text-slate-500">{tx("No signature added yet. Invoices will have a blank line for signing.")}</p>
       )}
 
       {mode === 'draw' ? (
         <div className="space-y-2 rounded-xl border border-slate-200 p-3">
-          <p className="text-xs text-slate-500">Sign inside the box with your finger or mouse.</p>
+          <p className="text-xs text-slate-500">{tx("Sign inside the box with your finger or mouse.")}</p>
           <canvas
             ref={canvasRef}
             width={960}
@@ -131,25 +133,23 @@ export default function SignaturePad({ value, onChange }) {
             style={{ touchAction: 'none' }}
           />
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={useDrawn} className="btn-primary">Use this signature</button>
-            <button type="button" onClick={clear} className="btn-ghost">Clear</button>
-            <button type="button" onClick={() => setMode('idle')} className="btn-ghost">Cancel</button>
+            <button type="button" onClick={useDrawn} className="btn-primary">{tx("Use this signature")}</button>
+            <button type="button" onClick={clear} className="btn-ghost">{tx("Clear")}</button>
+            <button type="button" onClick={() => setMode('idle')} className="btn-ghost">{tx("Cancel")}</button>
           </div>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => { setMsg(null); setMode('draw'); }} className="btn-ghost">Draw signature</button>
+          <button type="button" onClick={() => { setMsg(null); setMode('draw'); }} className="btn-ghost">{tx("Draw signature")}</button>
           <label className={`btn-ghost cursor-pointer ${busy ? 'opacity-60' : ''}`}>
-            {busy ? 'Processing...' : 'Upload signature photo'}
+            {busy ? tx("Processing...") : tx("Upload signature photo")}
             <input type="file" accept="image/*" className="hidden" disabled={busy} onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
           </label>
         </div>
       )}
 
       <p className="text-xs text-slate-500">
-        Tip: for a photo, sign with a dark pen on plain white paper. The white background is removed automatically.
-        Remember to press "Save business profile" after adding your signature.
-      </p>
+        {tx("Tip: for a photo, sign with a dark pen on plain white paper. The white background is removed automatically. Remember to press \"Save business profile\" after adding your signature.")}</p>
       {msg && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{msg}</p>}
     </div>
   );

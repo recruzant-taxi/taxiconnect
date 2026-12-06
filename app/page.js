@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/hooks';
 import InstallPrompt from '@/components/InstallPrompt';
+import { useT } from '@/lib/i18n/provider';
 
 const FEATURES = [
   {
@@ -30,6 +31,7 @@ const FEATURES = [
 ];
 
 export default function Home() {
+  const tx = useT();
   const session = useSession();
   const router = useRouter();
 
@@ -41,21 +43,17 @@ export default function Home() {
     <div>
       <section className="rounded-3xl bg-brand px-6 py-10 text-white">
         <h1 className="text-3xl font-bold leading-tight">
-          Taxi business ka apna
-          <span className="text-accent"> B2B marketplace</span>
+          {tx("Taxi business ka apna")}<span className="text-accent"> {" "}{tx("B2B marketplace")}</span>
         </h1>
         <p className="mt-3 max-w-xl text-blue-100">
-          Agents, drivers, owners aur operators ek hi jagah. WhatsApp groups ke jhanjhat se chhutkara.
-        </p>
+          {tx("Agents, drivers, owners aur operators ek hi jagah. WhatsApp groups ke jhanjhat se chhutkara.")}</p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/login?mode=signup" className="btn-accent">
-            Free me shuru karein
-          </Link>
+            {tx("Free me shuru karein")}</Link>
           <Link href="/login" className="btn border border-white/40 text-white hover:bg-white/10">
-            Login
-          </Link>
+            {tx("Login")}</Link>
         </div>
-        <p className="mt-4 text-sm text-blue-200">3 mahine free trial, mahine me 5 rides.</p>
+        <p className="mt-4 text-sm text-blue-200">{tx("3 mahine free trial, mahine me 5 rides.")}</p>
       </section>
 
       <div className="mt-6"><InstallPrompt /></div>
@@ -63,8 +61,8 @@ export default function Home() {
       <section className="mt-6 grid gap-4 sm:grid-cols-2">
         {FEATURES.map((f) => (
           <div key={f.title} className="card">
-            <h2 className="font-semibold text-brand">{f.title}</h2>
-            <p className="mt-1 text-sm text-slate-600">{f.text}</p>
+            <h2 className="font-semibold text-brand">{tx(f.title)}</h2>
+            <p className="mt-1 text-sm text-slate-600">{tx(f.text)}</p>
           </div>
         ))}
       </section>

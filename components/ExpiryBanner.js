@@ -6,11 +6,13 @@ import { usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/hooks';
 import { DOC_TYPES, docStatus } from '@/lib/docs';
+import { useT } from '@/lib/i18n/provider';
 
 const HIDE_ON = ['/', '/login', '/terms', '/privacy', '/documents'];
 
 // Document khatam hone se 1 mahine pehle se screen ke upar dikhta hai
 export default function ExpiryBanner() {
+  const tx = useT();
   const pathname = usePathname() || '/';
   const session = useSession();
   const uid = session?.user?.id;
@@ -75,9 +77,8 @@ export default function ExpiryBanner() {
         role="alert"
       >
         <Link href="/documents" className="flex-1">
-          <b>{first.text}</b> {first.expired ? 'khatam ho chuka hai' : `${first.days} din me khatam hoga`}
-          {more > 0 ? ` aur ${more} aur document` : ''}. Renew karwayein.
-          <span className="ml-1 font-semibold underline">Documents dekhein</span>
+          <b>{tx(first.text)}</b> {first.expired ? tx("khatam ho chuka hai") : tx("{0} din me khatam hoga", [first.days])}
+          {more > 0 ? tx(" aur {0} aur document", [more]) : ''}{tx(". Renew karwayein.")}<span className="ml-1 font-semibold underline">{tx("Documents dekhein")}</span>
         </Link>
         <button
           onClick={() => {
@@ -88,7 +89,7 @@ export default function ExpiryBanner() {
               // ignore
             }
           }}
-          aria-label="Band karein"
+          aria-label={tx("Band karein")}
           className="text-lg leading-none"
         >
           ×

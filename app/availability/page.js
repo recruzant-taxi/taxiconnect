@@ -14,8 +14,10 @@ import CardSkeleton from '@/components/Skeleton';
 import { useMyLocation } from '@/lib/useMyLocation';
 import { useInfinite } from '@/lib/useInfinite';
 import { sortByNearest, distanceText } from '@/lib/location';
+import { useT } from '@/lib/i18n/provider';
 
 export default function AvailabilityBoardPage() {
+  const tx = useT();
   const router = useRouter();
   const session = useSession();
   const { profile } = useProfile(session);
@@ -108,7 +110,7 @@ export default function AvailabilityBoardPage() {
   const { shown, ref, hasMore } = useInfinite(ranked.length);
 
   if (session === undefined || (session && profile === undefined)) {
-    return <p className="py-10 text-center text-slate-500">Load ho raha hai...</p>;
+    return <p className="py-10 text-center text-slate-500">{tx("Load ho raha hai...")}</p>;
   }
   if (!session) return null;
 
@@ -117,7 +119,7 @@ export default function AvailabilityBoardPage() {
   const canOffer = Boolean(profile); // ab har user booking post kar sakta hai
 
   async function cancelPost(id) {
-    if (!window.confirm('Is post ko hatana hai?')) return;
+    if (!window.confirm(tx("Is post ko hatana hai?"))) return;
     const { error } = await supabase
       .from('vehicle_availability')
       .update({ status: 'cancelled' })
@@ -126,7 +128,7 @@ export default function AvailabilityBoardPage() {
       setMsg({ type: 'err', text: error.message });
       return;
     }
-    setMsg({ type: 'ok', text: 'Post hata di gayi.' });
+    setMsg({ type: 'ok', text: tx("Post hata di gayi.") });
     await load();
   }
 
@@ -135,39 +137,38 @@ export default function AvailabilityBoardPage() {
       <MarketHeader loc={loc} onRefreshLocation={refresh} />
       <MarketTabs active="free" />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-bold text-slate-800">Khali gaadiyan</h2>
+        <h2 className="text-lg font-bold text-slate-800">{tx("Khali gaadiyan")}</h2>
         {canPost && (
           <Link href="/availability/new" className="btn-accent">
-            + Meri khali gaadi post karein
-          </Link>
+            {tx("+ Meri khali gaadi post karein")}</Link>
         )}
       </div>
 
       <div className="card grid gap-3 sm:grid-cols-3">
         <div>
-          <label className="label" htmlFor="f_from">Kahan se</label>
+          <label className="label" htmlFor="f_from">{tx("Kahan se")}</label>
           <input
             id="f_from"
             className="input"
             value={fromCity}
             onChange={(e) => setFromCity(e.target.value)}
-            placeholder="jaise Delhi"
+            placeholder={tx("jaise Delhi")}
           />
         </div>
         <div>
-          <label className="label" htmlFor="f_to">Kahan tak</label>
+          <label className="label" htmlFor="f_to">{tx("Kahan tak")}</label>
           <input
             id="f_to"
             className="input"
             value={toCity}
             onChange={(e) => setToCity(e.target.value)}
-            placeholder="jaise Haridwar"
+            placeholder={tx("jaise Haridwar")}
           />
         </div>
         <div>
-          <label className="label" htmlFor="f_type">Gaadi ka type</label>
+          <label className="label" htmlFor="f_type">{tx("Gaadi ka type")}</label>
           <select id="f_type" className="input" value={typeId} onChange={(e) => setTypeId(e.target.value)}>
-            <option value="">Sabhi</option>
+            <option value="">{tx("Sabhi")}</option>
             {types.map((t) => (
               <option key={t.id} value={t.id}>{t.name}</option>
             ))}
@@ -181,7 +182,7 @@ export default function AvailabilityBoardPage() {
             msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
           }`}
         >
-          {msg.text}
+          {tx(msg.text)}
         </p>
       )}
       {loadError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{loadError}</p>}
@@ -190,8 +191,7 @@ export default function AvailabilityBoardPage() {
         <CardSkeleton />
       ) : ranked.length === 0 ? (
         <div className="card text-center text-sm text-slate-500">
-          Abhi koi khali gaadi nahi mili. Filter badal kar dekhein ya baad me aayein.
-        </div>
+          {tx("Abhi koi khali gaadi nahi mili. Filter badal kar dekhein ya baad me aayein.")}</div>
       ) : (
         <div className="space-y-3">
           {ranked.slice(0, shown).map(({ x: it, d }) => {
@@ -203,45 +203,43 @@ export default function AvailabilityBoardPage() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <p className="text-lg font-bold text-slate-800">
-                      {it.from_city} {it.to_city ? `→ ${it.to_city}` : '→ kahin bhi'}
+                      {it.from_city} {it.to_city ? `→ ${it.to_city}` : tx("→ kahin bhi")}
                     </p>
                     <p className="text-sm text-slate-600">
-                      {veh ? typeName(veh.vehicle_type_id) : 'Gaadi'}
+                      {veh ? typeName(veh.vehicle_type_id) : tx("Gaadi")}
                       {veh?.model_name ? ` · ${veh.model_name}` : ''}
                     </p>
                   </div>
                   {mine && (
                     <span className="rounded-full bg-brand-light px-3 py-1 text-xs font-semibold text-brand">
-                      Aapki post
-                    </span>
+                      {tx("Aapki post")}</span>
                   )}
                 </div>
 
-                {distanceText(d) && <p className="mt-1 text-xs font-semibold text-green-700">📍 {distanceText(d)}</p>}
+                {distanceText(d, tx) && <p className="mt-1 text-xs font-semibold text-green-700">📍 {distanceText(d, tx)}</p>}
 
                 {veh?.features?.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {veh.features.map((k) => (
                       <span key={k} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600">
-                        {FEATURE_LABELS[k] || k}
+                        {tx(FEATURE_LABELS[k]) || k}
                       </span>
                     ))}
                   </div>
                 )}
 
                 <p className="mt-3 text-sm text-slate-600">
-                  {formatDateTime(it.available_from)} se {formatDateTime(it.available_till)} tak
-                </p>
+                  {formatDateTime(it.available_from)} {" "}{tx("se")}{" "}{formatDateTime(it.available_till)} {" "}{tx("tak")}</p>
                 {it.expected_price !== null && (
                   <p className="mt-1 text-sm font-semibold text-slate-800">
-                    Expected rate: {formatMoney(it.expected_price)}
+                    {tx("Expected rate:")}{" "}{formatMoney(it.expected_price)}
                   </p>
                 )}
                 {it.note && <p className="mt-1 text-sm text-slate-500">{it.note}</p>}
 
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
                   <p className="text-sm text-slate-600">
-                    {driver ? driver.full_name : 'Driver'}
+                    {driver ? driver.full_name : tx("Driver")}
                     {driver && Number(driver.rating_count) > 0 && (
                       <span className="ml-2 text-amber-600">
                         ★ {Number(driver.rating_avg).toFixed(1)} ({driver.rating_count})
@@ -251,22 +249,18 @@ export default function AvailabilityBoardPage() {
                   </p>
                   {mine ? (
                     <button onClick={() => cancelPost(it.id)} className="text-sm font-semibold text-red-600">
-                      Hatayein
-                    </button>
+                      {tx("Hatayein")}</button>
                   ) : (
                     <div className="flex flex-wrap gap-2">
                       {it.to_city && (
                         <button onClick={() => setMapFor(it)} className="btn-ghost">
-                          Map
-                        </button>
+                          {tx("Map")}</button>
                       )}
                       <Link href={`/messages/${it.driver_id}?availability=${it.id}`} className="btn-ghost">
-                        Chat
-                      </Link>
+                        {tx("Chat")}</Link>
                       {canOffer && (
                         <Link href={`/messages/${it.driver_id}?availability=${it.id}&share=1`} className="btn-primary">
-                          Booking share karein
-                        </Link>
+                          {tx("Booking share karein")}</Link>
                       )}
                     </div>
                   )}
@@ -274,7 +268,7 @@ export default function AvailabilityBoardPage() {
               </div>
             );
           })}
-          {hasMore && <div ref={ref} className="py-4 text-center text-xs text-slate-400">Aur gaadiyan load ho rahi hain...</div>}
+          {hasMore && <div ref={ref} className="py-4 text-center text-xs text-slate-400">{tx("Aur gaadiyan load ho rahi hain...")}</div>}
         </div>
       )}
       <MapModal open={Boolean(mapFor)} onClose={() => setMapFor(null)} from={mapFor ? mapFor.from_city : ''} to={mapFor ? mapFor.to_city : ''} tripDays={1} />

@@ -5,8 +5,12 @@ import { useRouter } from 'next/navigation';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 import { useSession } from '@/lib/hooks';
 import { ROLE_LABELS, ROLE_HINTS, SIGNUP_ROLES, friendlyAuthError } from '@/lib/labels';
+import { useT, useLang } from '@/lib/i18n/provider';
+import LanguageChooser from '@/components/LanguageChooser';
 
 export default function LoginPage() {
+  const tx = useT();
+  const { lang } = useLang();
   const router = useRouter();
   const session = useSession();
 
@@ -36,27 +40,27 @@ export default function LoginPage() {
     setInfo('');
 
     if (!isSupabaseConfigured) {
-      setError('Supabase ki keys set nahi hain. README ka step 3 dekhein.');
+      setError(tx("Supabase ki keys set nahi hain. README ka step 3 dekhein."));
       return;
     }
 
     setLoading(true);
     try {
       if (mode === 'signup') {
-        if (fullName.trim().length < 2) throw new Error('Apna poora naam likhein');
-        if (password.length < 8) throw new Error('Password kam se kam 8 akshar ka rakhein');
+        if (fullName.trim().length < 2) throw new Error(tx("Apna poora naam likhein"));
+        if (password.length < 8) throw new Error(tx("Password kam se kam 8 akshar ka rakhein"));
 
         const { data, error: err } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { role, full_name: fullName.trim() } },
+          options: { data: { role, full_name: fullName.trim(), language: lang } },
         });
         if (err) throw err;
 
         if (data.session) {
           router.replace('/profile');
         } else {
-          setInfo('Account ban gaya! Apni email me aaya link kholkar confirm karein, phir login karein.');
+          setInfo(tx('Account ban gaya! Apni email me aaya link kholkar confirm karein, phir login karein.'));
         }
       } else {
         const { error: err } = await supabase.auth.signInWithPassword({
@@ -67,7 +71,7 @@ export default function LoginPage() {
         router.replace('/bookings');
       }
     } catch (err) {
-      setError(friendlyAuthError(err.message));
+      setError(tx(friendlyAuthError(err.message)));
     } finally {
       setLoading(false);
     }
@@ -81,26 +85,28 @@ export default function LoginPage() {
           onClick={() => { setMode('login'); setError(''); setInfo(''); }}
           className={`rounded-lg py-2 ${mode === 'login' ? 'bg-white text-brand shadow-sm' : 'text-slate-500'}`}
         >
-          Login
-        </button>
+          {tx("Login")}</button>
         <button
           type="button"
           onClick={() => { setMode('signup'); setError(''); setInfo(''); }}
           className={`rounded-lg py-2 ${mode === 'signup' ? 'bg-white text-brand shadow-sm' : 'text-slate-500'}`}
         >
-          Naya account
-        </button>
+          {tx("Naya account")}</button>
       </div>
 
       <form onSubmit={handleSubmit} className="card space-y-4">
         <h1 className="text-xl font-bold text-brand">
-          {mode === 'signup' ? 'Naya account banayein' : 'Wapas aapka swagat hai'}
+          {mode === 'signup' ? tx("Naya account banayein") : tx("Wapas aapka swagat hai")}
         </h1>
 
         {mode === 'signup' && (
           <>
             <div>
-              <span className="label">Aap kaun hain?</span>
+              <span className="label">Language / भाषा</span>
+              <LanguageChooser />
+            </div>
+            <div>
+              <span className="label">{tx("Aap kaun hain?")}</span>
               <div className="grid gap-2">
                 {SIGNUP_ROLES.map((r) => (
                   <label
@@ -118,8 +124,8 @@ export default function LoginPage() {
                       className="mt-1"
                     />
                     <span>
-                      <span className="block font-semibold text-slate-800">{ROLE_LABELS[r]}</span>
-                      <span className="text-slate-500">{ROLE_HINTS[r]}</span>
+                      <span className="block font-semibold text-slate-800">{tx(ROLE_LABELS[r])}</span>
+                      <span className="text-slate-500">{tx(ROLE_HINTS[r])}</span>
                     </span>
                   </label>
                 ))}
@@ -127,7 +133,7 @@ export default function LoginPage() {
             </div>
 
             <div>
-              <label className="label" htmlFor="fullName">Poora naam</label>
+              <label className="label" htmlFor="fullName">{tx("Poora naam")}</label>
               <input
                 id="fullName"
                 className="input"
@@ -141,7 +147,7 @@ export default function LoginPage() {
         )}
 
         <div>
-          <label className="label" htmlFor="email">Email</label>
+          <label className="label" htmlFor="email">{tx("Email")}</label>
           <input
             id="email"
             type="email"
@@ -154,7 +160,7 @@ export default function LoginPage() {
         </div>
 
         <div>
-          <label className="label" htmlFor="password">Password</label>
+          <label className="label" htmlFor="password">{tx("Password")}</label>
           <input
             id="password"
             type="password"
@@ -166,7 +172,7 @@ export default function LoginPage() {
             required
           />
           {mode === 'signup' && (
-            <p className="mt-1 text-xs text-slate-500">Kam se kam 8 akshar.</p>
+            <p className="mt-1 text-xs text-slate-500">{tx("Kam se kam 8 akshar.")}</p>
           )}
         </div>
 
@@ -174,7 +180,7 @@ export default function LoginPage() {
         {info && <p className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-700">{info}</p>}
 
         <button type="submit" disabled={loading} className="btn-primary w-full">
-          {loading ? 'Ruko...' : mode === 'signup' ? 'Account banayein' : 'Login karein'}
+          {loading ? tx("Ruko...") : mode === 'signup' ? tx("Account banayein") : tx("Login karein")}
         </button>
       </form>
     </div>

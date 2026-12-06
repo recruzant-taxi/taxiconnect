@@ -13,10 +13,12 @@ import MarketTabs from '@/components/MarketTabs';
 import MarketHeader from '@/components/MarketHeader';
 import ShortcutTiles from '@/components/ShortcutTiles';
 import CardSkeleton from '@/components/Skeleton';
+import { useT } from '@/lib/i18n/provider';
 
 // Market: sabhi users ki open bookings. Aapki location se jaane wali sabse upar,
 // phir scroll karne par paas ke shehron ki bookings.
 export default function BookingsMarketPage() {
+  const tx = useT();
   const router = useRouter();
   const session = useSession();
   const { profile } = useProfile(session);
@@ -108,7 +110,7 @@ export default function BookingsMarketPage() {
 
       <input
         className="input"
-        placeholder="Shehar se dhundhein (jaise Delhi)"
+        placeholder={tx("Shehar se dhundhein (jaise Delhi)")}
         value={cityFilter}
         onChange={(e) => setCityFilter(e.target.value)}
       />
@@ -122,7 +124,7 @@ export default function BookingsMarketPage() {
       {(rows === undefined || (loc === undefined && !locWaitOver)) && <CardSkeleton />}
 
       {rows !== undefined && (loc !== undefined || locWaitOver) && ranked.length === 0 && (
-        <div className="card text-center text-sm text-slate-500">Abhi koi booking nahi hai.</div>
+        <div className="card text-center text-sm text-slate-500">{tx("Abhi koi booking nahi hai.")}</div>
       )}
       {rows !== undefined && (loc !== undefined || locWaitOver) && ranked.slice(0, shown).map(({ x, d }) => (
         <BookingCard
@@ -131,10 +133,10 @@ export default function BookingsMarketPage() {
           typeName={typeName(x.vehicle_type_id)}
           distance={d}
           actions={<BookingActions booking={x} me={me} />}
-          footer={x.agent_id === me ? 'Aapki booking' : myRequests.includes(x.id) ? 'Aapne accept kar rakhi hai' : ''}
+          footer={x.agent_id === me ? tx('Aapki booking') : myRequests.includes(x.id) ? tx('Aapne accept kar rakhi hai') : ''}
         />
       ))}
-      {hasMore && (loc !== undefined || locWaitOver) && <div ref={ref} className="py-4 text-center text-xs text-slate-400">Aur bookings load ho rahi hain...</div>}
+      {hasMore && (loc !== undefined || locWaitOver) && <div ref={ref} className="py-4 text-center text-xs text-slate-400">{tx("Aur bookings load ho rahi hain...")}</div>}
     </div>
   );
 }

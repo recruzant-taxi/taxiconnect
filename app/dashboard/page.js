@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { useSession, useProfile } from '@/lib/hooks';
 import { ROLE_LABELS, KYC_LABELS, docTypesFor } from '@/lib/labels';
 import InstallPrompt from '@/components/InstallPrompt';
+import { useT } from '@/lib/i18n/provider';
 
 // href null = abhi bana nahi (agle round me aayega)
 const MENU = {
@@ -61,6 +62,7 @@ function daysLeft(dateString) {
 }
 
 export default function DashboardPage() {
+  const tx = useT();
   const router = useRouter();
   const session = useSession();
   const { profile, error } = useProfile(session);
@@ -83,22 +85,20 @@ export default function DashboardPage() {
   }, [session]);
 
   if (session === undefined || (session && profile === undefined)) {
-    return <p className="py-10 text-center text-slate-500">Load ho raha hai...</p>;
+    return <p className="py-10 text-center text-slate-500">{tx("Load ho raha hai...")}</p>;
   }
   if (!session) return null;
 
   if (error) {
     return (
       <div className="card text-sm text-red-700">
-        Profile load nahi hui: {error}. Check karein ki Supabase me SQL setup chal chuka hai.
-      </div>
+        {tx("Profile load nahi hui:")}{" "}{error}{tx(". Check karein ki Supabase me SQL setup chal chuka hai.")}</div>
     );
   }
   if (!profile) {
     return (
       <div className="card text-sm text-slate-700">
-        Aapki profile abhi ban rahi hai. Kuch second baad page refresh karein.
-      </div>
+        {tx("Aapki profile abhi ban rahi hai. Kuch second baad page refresh karein.")}</div>
     );
   }
 
@@ -111,17 +111,17 @@ export default function DashboardPage() {
 
   let planText = '';
   if (profile.kyc_status !== 'approved') {
-    planText = 'KYC approve hote hi aapka 3 mahine ka free trial shuru ho jayega.';
+    planText = tx('KYC approve hote hi aapka 3 mahine ka free trial shuru ho jayega.');
   } else if (sub === undefined) {
-    planText = 'Plan check ho raha hai...';
+    planText = tx('Plan check ho raha hai...');
   } else if (sub && sub.status === 'trial' && new Date(sub.trial_end) > new Date()) {
-    planText = `Free trial chalu hai: ${daysLeft(sub.trial_end)} din baaki (mahine me 5 rides).`;
+    planText = tx('Free trial chalu hai: {0} din baaki (mahine me 5 rides).', [daysLeft(sub.trial_end)]);
   } else if (sub && sub.status === 'active' && new Date(sub.current_period_end) > new Date()) {
-    planText = `Monthly plan chalu hai: ${daysLeft(sub.current_period_end)} din baaki.`;
+    planText = tx('Monthly plan chalu hai: {0} din baaki.', [daysLeft(sub.current_period_end)]);
   } else if (profile.role === 'admin') {
-    planText = 'Admin account.';
+    planText = tx('Admin account.');
   } else {
-    planText = 'Aapka trial ya plan khatam ho chuka hai.';
+    planText = tx('Aapka trial ya plan khatam ho chuka hai.');
   }
 
   const menu = MENU[profile.role] || [];
@@ -129,66 +129,59 @@ export default function DashboardPage() {
   return (
     <div className="space-y-4">
       <div className="card">
-        <p className="text-sm text-slate-500">Namaste,</p>
-        <h1 className="text-2xl font-bold text-brand">{profile.full_name || 'Aapka naam'}</h1>
+        <p className="text-sm text-slate-500">{tx("Namaste,")}</p>
+        <h1 className="text-2xl font-bold text-brand">{profile.full_name || tx("Aapka naam")}</h1>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold">
           <span className="rounded-full bg-brand-light px-3 py-1 text-brand">
-            {ROLE_LABELS[profile.role]}
+            {tx(ROLE_LABELS[profile.role])}
           </span>
-          <span className={`rounded-full px-3 py-1 ${kyc.cls}`}>{kyc.text}</span>
+          <span className={`rounded-full px-3 py-1 ${kyc.cls}`}>{tx(kyc.text)}</span>
         </div>
       </div>
 
       <InstallPrompt />
 
       <div className="card border-accent bg-yellow-50">
-        <h2 className="font-semibold text-slate-800">Free Trip Bill and GST Invoice maker</h2>
+        <h2 className="font-semibold text-slate-800">{tx("Free Trip Bill and GST Invoice maker")}</h2>
         <p className="mt-1 text-sm text-slate-600">
-          Create professional bills in English, merge duty slip and toll receipts into one PDF, and share on WhatsApp.
-          No verification needed.
-        </p>
+          {tx("Create professional bills in English, merge duty slip and toll receipts into one PDF, and share on WhatsApp. No verification needed.")}</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Link href="/invoices/new" className="btn-primary">Create a bill</Link>
-          <Link href="/invoices" className="btn-ghost">My invoices</Link>
+          <Link href="/invoices/new" className="btn-primary">{tx("Create a bill")}</Link>
+          <Link href="/invoices" className="btn-ghost">{tx("My invoices")}</Link>
         </div>
       </div>
 
       {needsAction && (
         <div className="card border-accent bg-yellow-50">
-          <h2 className="font-semibold text-slate-800">Agla kaam: profile aur KYC poora karein</h2>
+          <h2 className="font-semibold text-slate-800">{tx("Agla kaam: profile aur KYC poora karein")}</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Phone number, shehar aur documents upload karein. Admin check karke aapko verify karega.
-          </p>
+            {tx("Phone number, shehar aur documents upload karein. Admin check karke aapko verify karega.")}</p>
           <Link href="/profile" className="btn-primary mt-3">
-            Profile poori karein
-          </Link>
+            {tx("Profile poori karein")}</Link>
         </div>
       )}
 
       {!needsAction && profile.kyc_status === 'pending' && (
         <div className="card bg-amber-50 text-sm text-amber-900">
-          Aapke documents submit ho gaye hain. Admin verification ka intezaar karein.
-        </div>
+          {tx("Aapke documents submit ho gaye hain. Admin verification ka intezaar karein.")}</div>
       )}
 
       {profile.kyc_status === 'rejected' && (
         <div className="card bg-red-50 text-sm text-red-800">
-          Aapka KYC reject hua hai. Sahi documents dobara upload karein aur admin ko batayein.
-        </div>
+          {tx("Aapka KYC reject hua hai. Sahi documents dobara upload karein aur admin ko batayein.")}</div>
       )}
 
       <div className="card">
-        <h2 className="font-semibold text-slate-800">Aapka plan</h2>
+        <h2 className="font-semibold text-slate-800">{tx("Aapka plan")}</h2>
         <p className="mt-1 text-sm text-slate-600">{planText}</p>
         {profile.role !== 'admin' && (
           <Link href="/subscription" className="mt-2 inline-block text-sm font-semibold text-brand underline">
-            Plan aur payment dekhein
-          </Link>
+            {tx("Plan aur payment dekhein")}</Link>
         )}
       </div>
 
       <div className="card">
-        <h2 className="font-semibold text-slate-800">Aap kya karna chahte hain?</h2>
+        <h2 className="font-semibold text-slate-800">{tx("Aap kya karna chahte hain?")}</h2>
         <ul className="mt-2 space-y-2">
           {menu.map((item) =>
             item.href ? (
@@ -197,7 +190,7 @@ export default function DashboardPage() {
                   href={item.href}
                   className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-50"
                 >
-                  <span>{item.label}</span>
+                  <span>{tx(item.label)}</span>
                   <span className="text-brand">→</span>
                 </Link>
               </li>
@@ -206,8 +199,8 @@ export default function DashboardPage() {
                 key={item.label}
                 className="flex items-center justify-between rounded-xl border border-dashed border-slate-300 px-3 py-2.5 text-sm text-slate-500"
               >
-                <span>{item.label}</span>
-                <span className="text-xs">Jaldi</span>
+                <span>{tx(item.label)}</span>
+                <span className="text-xs">{tx("Jaldi")}</span>
               </li>
             )
           )}
