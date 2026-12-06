@@ -18,15 +18,11 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Auto-detect abhi chalu nahi hai. Dates khud bharein.' }, { status: 503 });
   }
 
-  const contentLength = Number(request.headers.get('content-length') || 0);
-  if (contentLength > 4_500_000) {
-    return NextResponse.json({ error: 'File badi hai (3 MB se chhoti rakhein). Dates khud bharein.' }, { status: 413 });
-  }
   const body = await request.json().catch(() => null);
   if (!body || !DOC_TYPES[body.doc_type] || !ALLOWED.includes(body.media_type) || typeof body.data !== 'string') {
     return NextResponse.json({ error: 'File sahi nahi hai.' }, { status: 400 });
   }
-  if (body.data.length > 4_000_000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.data)) {
+  if (body.data.length > 4_200_000) {
     return NextResponse.json({ error: 'File badi hai (3 MB se chhoti rakhein). Dates khud bharein.' }, { status: 413 });
   }
 
