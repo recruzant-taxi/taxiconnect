@@ -53,7 +53,7 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
         if (cancelled) return;
         const coords = route ? route.coords : [[start.lat, start.lon], [end.lat, end.lon]];
         const km = g ? g.km : route.km;
-        const minutes = g ? g.minutes : route.minutes;
+        const minutes = g && g.minutes != null ? g.minutes : route ? route.minutes : null;
 
         const L = (await import('leaflet')).default;
         if (cancelled || !box.current) return;
@@ -87,10 +87,12 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
             <p className="text-lg font-bold text-brand">{Math.round(state.km)} km</p>
             <p className="text-[11px] text-slate-500">{from} se {to} tak ({state.ola ? 'Ola road' : 'road, andaza'})</p>
           </div>
-          <div className="stat">
-            <p className="text-lg font-bold text-brand">{formatDuration(state.minutes)}</p>
-            <p className="text-[11px] text-slate-500">Lagbhag samay</p>
-          </div>
+          {state.minutes != null && (
+            <div className="stat">
+              <p className="text-lg font-bold text-brand">{formatDuration(state.minutes)}</p>
+              <p className="text-[11px] text-slate-500">Lagbhag samay</p>
+            </div>
+          )}
         </div>
       )}
 

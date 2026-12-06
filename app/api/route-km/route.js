@@ -65,26 +65,32 @@ async function geocode(place) {
   return out;
 }
 
-// Do points ke beech road km aur samay (Ola Directions)
+// Do points ke beech road km aur samay (Ola Directions, gaadi ke hisaab se)
+function readLeg(data) {
+  const leg = data.routes && data.routes[0] && data.routes[0].legs && data.routes[0].legs[0];
+  if (!leg || typeof leg.distance !== 'number') return null;
+  return { km: leg.distance / 1000, minutes: Number.isFinite(Number(leg.duration)) ? Number(leg.duration) / 60 : null };
+}
+
 async function drive(a, b) {
   const params = {
     origin: `${a.lat},${a.lon}`,
     destination: `${b.lat},${b.lon}`,
+    mode: 'driving', // saaf likha hai, taaki samay paidal ya cycle ka na aaye
     steps: 'false',
     overview: 'false',
     alternatives: 'false',
   };
-  let data;
   try {
-    data = await olaFetch('/routing/v1/directions/basic', params, 'POST');
+    const full = readLeg(await olaFetch('/routing/v1/directions', params, 'POST'));
+    if (full) return full;
   } catch (e) {
-    // Basic na chale to poora Directions try karo (auth jaise errors par dobara koshish bekaar hai)
     if (e.status === 401 || e.status === 403) throw e;
-    data = await olaFetch('/routing/v1/directions', params, 'POST');
   }
-  const leg = data.routes && data.routes[0] && data.routes[0].legs && data.routes[0].legs[0];
-  if (!leg || typeof leg.distance !== 'number') return null;
-  return { km: leg.distance / 1000, minutes: (Number(leg.duration) || 0) / 60 };
+  // Poora Directions na chale to Basic se sirf km lo (uska samay bharosemand nahi, isliye minutes null)
+  const { mode, ...basicParams } = params;
+  const basic = readLeg(await olaFetch('/routing/v1/directions/basic', basicParams, 'POST'));
+  return basic ? { km: basic.km, minutes: null } : null;
 }
 
 // Ola Maps ke hisaab se road km aur samay. OLA_MAPS_API_KEY na ho to 503 deta hai
@@ -102,7 +108,7 @@ export async function POST(request) {
   const pickup = clean(body && body.pickupAddress);
   if (!from || !to) return NextResponse.json({ error: 'Shehar ka naam chahiye.' }, { status: 400 });
 
-  const cacheKey = `r:${pickup.toLowerCase()}|${from.toLowerCase()}|${to.toLowerCase()}`;
+  const cacheKey = `r2:${pickup.toLowerCase()}|${from.toLowerCase()}|${to.toLowerCase()}`;
   const hit = recall(cacheKey);
   if (hit) return NextResponse.json(hit);
 
