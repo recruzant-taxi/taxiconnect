@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { useSession, useProfile } from '@/lib/hooks';
 import { FEATURE_OPTIONS, UUID_RE } from '@/lib/labels';
 import { geocode } from '@/lib/maps';
+import { getOlaRoute } from '@/lib/olaRoute';
 import { formatMoney, toLocalInputValue } from '@/lib/format';
 
 export default function NewBookingPage() {
@@ -147,10 +148,25 @@ export default function NewBookingPage() {
       coords = {};
     }
 
+    // Card par dikhane ke liye km aur samay (Ola). Na mile to bhi booking post hogi.
+    let routeInfo = {};
+    try {
+      const r = await Promise.race([
+        getOlaRoute({ from: form.from_city.trim(), to: form.to_city.trim(), pickupAddress: form.pickup_address.trim() }),
+        new Promise((resolve) => setTimeout(() => resolve(null), 6000)),
+      ]);
+      if (r && !r.error) {
+        routeInfo = { route_km: Math.round(r.km * 10) / 10, route_minutes: r.minutes != null ? Math.round(r.minutes) : null };
+      }
+    } catch {
+      routeInfo = {};
+    }
+
     const { data, error: err } = await supabase
       .from('bookings')
       .insert({
         ...coords,
+        ...routeInfo,
         trip_type: form.trip_type,
         agent_id: session.user.id,
         vehicle_type_id: Number(form.vehicle_type_id),

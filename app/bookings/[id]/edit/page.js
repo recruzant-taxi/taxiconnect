@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/hooks';
 import { FEATURE_OPTIONS, UUID_RE } from '@/lib/labels';
 import { geocode } from '@/lib/maps';
+import { getOlaRoute } from '@/lib/olaRoute';
 import { formatMoney, toLocalInputValue } from '@/lib/format';
 import CardSkeleton from '@/components/Skeleton';
 
@@ -159,8 +160,33 @@ export default function EditBookingPage() {
         customer_phone: form.customer_phone ? `91${form.customer_phone}` : '',
       },
     });
+    if (err) {
+      setSaving(false);
+      return setError(err.message);
+    }
+
+    // Shehar ya pickup address badla ho to km dobara nikal kar save karte hain (na mile to purana km hat jata hai)
+    const routeChanged =
+      form.from_city.trim().toLowerCase() !== (original.from_city || '').toLowerCase() ||
+      form.to_city.trim().toLowerCase() !== (original.to_city || '').toLowerCase() ||
+      form.pickup_address.trim() !== (original.pickup_address || '').trim();
+    if (routeChanged) {
+      try {
+        const r = await Promise.race([
+          getOlaRoute({ from: form.from_city.trim(), to: form.to_city.trim(), pickupAddress: form.pickup_address.trim() }),
+          new Promise((resolve) => setTimeout(() => resolve(null), 6000)),
+        ]);
+        const ok = r && !r.error;
+        await supabase.rpc('save_route_info', {
+          p_booking: id,
+          p_km: ok ? r.km : null,
+          p_minutes: ok && r.minutes != null ? Math.round(r.minutes) : null,
+        });
+      } catch {
+        // km save na ho to bhi badlav ho chuka hai
+      }
+    }
     setSaving(false);
-    if (err) return setError(err.message);
     router.push(`/bookings/${id}`);
   }
 
