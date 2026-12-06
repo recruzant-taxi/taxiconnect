@@ -32,8 +32,11 @@ async function askGoogle(originAddress, destAddress) {
       units: 'METRIC',
     }),
   });
-  if (!res.ok) return { ok: false, status: res.status };
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const message = (data && data.error && data.error.message) || '';
+    return { ok: false, status: res.status, message: String(message).slice(0, 300) };
+  }
   const r = data.routes && data.routes[0];
   const leg = r && r.legs && r.legs[0];
   if (!r || !leg || typeof r.distanceMeters !== 'number') return { ok: false, status: 404 };
@@ -76,7 +79,10 @@ export async function POST(request) {
   }
   if (!out.ok) {
     const status = out.status === 404 || out.status === 400 ? 404 : 502;
-    return NextResponse.json({ error: 'Google se km nahi mil paaya.' }, { status });
+    return NextResponse.json(
+      { error: 'Google se km nahi mil paaya.', detail: `Google ${out.status}: ${out.message || ''}`.trim() },
+      { status }
+    );
   }
 
   const value = { km: out.km, minutes: out.minutes, start: out.start, end: out.end };

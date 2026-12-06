@@ -25,7 +25,9 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
     (async () => {
       try {
         // Km aur samay Google se; na mile to purana OpenStreetMap tarika
-        const g = await getGoogleRoute({ from, to, pickupAddress });
+        const gr = await getGoogleRoute({ from, to, pickupAddress });
+        const g = gr && !gr.error ? gr : null;
+        const googleError = gr && gr.error ? gr.error : '';
         if (cancelled) return;
 
         let start = g ? g.start : null;
@@ -65,7 +67,7 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
         L.marker([start.lat, start.lon], { icon: pin(L, 'A', '#0B3A8F') }).addTo(map);
         L.marker([end.lat, end.lon], { icon: pin(L, 'B', '#E0A800') }).addTo(map);
         map.fitBounds(line.getBounds(), { padding: [28, 28] });
-        setState({ status: 'ok', km, minutes, google: Boolean(g) });
+        setState({ status: 'ok', km, minutes, google: Boolean(g), googleError });
       } catch (e) {
         if (!cancelled) setState({ status: 'error', message: e.message });
       }
@@ -109,6 +111,11 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
             ? 'Km aur samay Google Maps ke hisaab se, ek taraf ka. Map par line sirf dikhane ke liye hai.'
             : 'Yeh ek taraf ka sabse chhota road route hai, andaza hai. Asli km chalne ke raaste par alag ho sakta hai.'}
           {tripDays > 1 ? ' Multi-day trip me total km isse zyada hoga.' : ''}
+          {!state.google && state.googleError && (
+            <span className="mt-1 block rounded-lg bg-amber-50 p-2 text-amber-800">
+              Google km nahi mila, isliye andaza dikh raha hai. Wajah: {state.googleError}
+            </span>
+          )}
         </p>
       )}
     </div>
