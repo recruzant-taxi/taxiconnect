@@ -4,58 +4,96 @@ import { userFromRequest } from '@/lib/serverSupabase';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const ROUTES_URL = 'https://routes.googleapis.com/directions/v2:computeRoutes';
+const BASE = 'https://api.olamaps.io';
 const TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_CACHE = 500;
 
-// Server ki yaad: ek hi route baar-baar poochne par Google ko dobara call nahi jati (paise bachte hain).
+// Server ki yaad: wahi shehar/route dobara poochne par Ola ko call nahi jati (free limit bachti hai).
 const cache = new Map();
+function remember(key, value) {
+  if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
+  cache.set(key, { at: Date.now(), value });
+}
+function recall(key) {
+  const hit = cache.get(key);
+  return hit && Date.now() - hit.at < TTL_MS ? hit.value : null;
+}
 
 function clean(s) {
   return typeof s === 'string' ? s.replace(/\s+/g, ' ').trim().slice(0, 200) : '';
 }
 
-async function askGoogle(originAddress, destAddress) {
-  const res = await fetch(ROUTES_URL, {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'X-Goog-Api-Key': process.env.GOOGLE_MAPS_API_KEY,
-      'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.legs.startLocation,routes.legs.endLocation',
-    },
-    body: JSON.stringify({
-      origin: { address: originAddress },
-      destination: { address: destAddress },
-      travelMode: 'DRIVE',
-      regionCode: 'IN',
-      languageCode: 'en-IN',
-      units: 'METRIC',
-    }),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const message = (data && data.error && data.error.message) || '';
-    return { ok: false, status: res.status, message: String(message).slice(0, 300) };
+async function olaFetch(path, params, method = 'GET') {
+  const url = new URL(BASE + path);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  url.searchParams.set('api_key', process.env.OLA_MAPS_API_KEY);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 9000);
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: { 'X-Request-Id': crypto.randomUUID() },
+      signal: ctl.signal,
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const why =
+        data.reason || data.message || data.error_message || (data.error && (data.error.message || data.error)) || '';
+      const err = new Error(`Ola ${res.status}: ${String(why).slice(0, 200)}`.trim());
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  } finally {
+    clearTimeout(timer);
   }
-  const r = data.routes && data.routes[0];
-  const leg = r && r.legs && r.legs[0];
-  if (!r || !leg || typeof r.distanceMeters !== 'number') return { ok: false, status: 404 };
-  return {
-    ok: true,
-    km: r.distanceMeters / 1000,
-    minutes: parseInt(String(r.duration || '0').replace('s', ''), 10) / 60,
-    start: { lat: leg.startLocation.latLng.latitude, lon: leg.startLocation.latLng.longitude },
-    end: { lat: leg.endLocation.latLng.latitude, lon: leg.endLocation.latLng.longitude },
-  };
 }
 
-// Google Maps ke hisaab se road km aur samay. GOOGLE_MAPS_API_KEY na ho to 503 deta hai
+// Shehar/pata ka naam -> coordinates (Ola Geocoding). Na mile to null.
+async function geocode(place) {
+  const key = `g:${place.toLowerCase()}`;
+  const hit = recall(key);
+  if (hit) return hit;
+  const data = await olaFetch('/places/v1/geocode', { address: place });
+  const list = Array.isArray(data.geocodingResults) ? data.geocodingResults : [];
+  // Shehar/kasbe (locality) ko tarjeeh, warna pehla result
+  const best = list.find((r) => Array.isArray(r.layer) && r.layer.includes('locality')) || list[0];
+  const loc = best && best.geometry && best.geometry.location;
+  if (!loc || typeof loc.lat !== 'number' || typeof loc.lng !== 'number') return null;
+  const out = { lat: loc.lat, lon: loc.lng };
+  remember(key, out);
+  return out;
+}
+
+// Do points ke beech road km aur samay (Ola Directions)
+async function drive(a, b) {
+  const params = {
+    origin: `${a.lat},${a.lon}`,
+    destination: `${b.lat},${b.lon}`,
+    steps: 'false',
+    overview: 'false',
+    alternatives: 'false',
+  };
+  let data;
+  try {
+    data = await olaFetch('/routing/v1/directions/basic', params, 'POST');
+  } catch (e) {
+    // Basic na chale to poora Directions try karo (auth jaise errors par dobara koshish bekaar hai)
+    if (e.status === 401 || e.status === 403) throw e;
+    data = await olaFetch('/routing/v1/directions', params, 'POST');
+  }
+  const leg = data.routes && data.routes[0] && data.routes[0].legs && data.routes[0].legs[0];
+  if (!leg || typeof leg.distance !== 'number') return null;
+  return { km: leg.distance / 1000, minutes: (Number(leg.duration) || 0) / 60 };
+}
+
+// Ola Maps ke hisaab se road km aur samay. OLA_MAPS_API_KEY na ho to 503 deta hai
 // aur app apne aap purane (OpenStreetMap) tarike par chala jata hai.
 export async function POST(request) {
   const user = await userFromRequest(request);
   if (!user) return NextResponse.json({ error: 'Please log in again.' }, { status: 401 });
-  if (!process.env.GOOGLE_MAPS_API_KEY) {
-    return NextResponse.json({ error: 'Google km abhi chalu nahi hai.' }, { status: 503 });
+  if (!process.env.OLA_MAPS_API_KEY) {
+    return NextResponse.json({ error: 'Ola km abhi chalu nahi hai.' }, { status: 503 });
   }
 
   const body = await request.json().catch(() => null);
@@ -64,29 +102,29 @@ export async function POST(request) {
   const pickup = clean(body && body.pickupAddress);
   if (!from || !to) return NextResponse.json({ error: 'Shehar ka naam chahiye.' }, { status: 400 });
 
-  const cacheKey = `${pickup.toLowerCase()}|${from.toLowerCase()}|${to.toLowerCase()}`;
-  const hit = cache.get(cacheKey);
-  if (hit && Date.now() - hit.at < TTL_MS) return NextResponse.json(hit.value);
+  const cacheKey = `r:${pickup.toLowerCase()}|${from.toLowerCase()}|${to.toLowerCase()}`;
+  const hit = recall(cacheKey);
+  if (hit) return NextResponse.json(hit);
 
-  const dest = `${to}, India`;
-  let out = null;
   try {
-    // Pehle pickup address ke saath, na mile to sirf shehar ke naam se
-    if (pickup) out = await askGoogle(`${pickup}, ${from}, India`, dest);
-    if (!out || !out.ok) out = await askGoogle(`${from}, India`, dest);
-  } catch {
-    return NextResponse.json({ error: 'Google se km nahi mil paaya.' }, { status: 502 });
-  }
-  if (!out.ok) {
-    const status = out.status === 404 || out.status === 400 ? 404 : 502;
+    let start = null;
+    if (pickup) start = await geocode(`${pickup}, ${from}, India`).catch(() => null);
+    if (!start) start = await geocode(`${from}, India`);
+    const end = await geocode(`${to}, India`);
+    if (!start || !end) {
+      return NextResponse.json({ error: 'Ola ko shehar nahi mila.', detail: 'In shehron ki location Ola me nahi mili.' }, { status: 404 });
+    }
+    const r = await drive(start, end);
+    if (!r) {
+      return NextResponse.json({ error: 'Ola se route nahi mila.', detail: 'Dono jagah ke beech Ola ko road route nahi mila.' }, { status: 404 });
+    }
+    const value = { km: r.km, minutes: r.minutes, start, end };
+    remember(cacheKey, value);
+    return NextResponse.json(value);
+  } catch (e) {
     return NextResponse.json(
-      { error: 'Google se km nahi mil paaya.', detail: `Google ${out.status}: ${out.message || ''}`.trim() },
-      { status }
+      { error: 'Ola se km nahi mil paaya.', detail: e && e.message ? e.message : 'Ola se jud nahi paaye.' },
+      { status: 502 }
     );
   }
-
-  const value = { km: out.km, minutes: out.minutes, start: out.start, end: out.end };
-  if (cache.size >= MAX_CACHE) cache.delete(cache.keys().next().value);
-  cache.set(cacheKey, { at: Date.now(), value });
-  return NextResponse.json(value);
 }

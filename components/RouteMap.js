@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import { geocode, getRoute, formatDuration } from '@/lib/maps';
-import { getGoogleRoute } from '@/lib/googleRoute';
+import { getOlaRoute } from '@/lib/olaRoute';
 
 const pin = (L, label, color) =>
   L.divIcon({
@@ -24,10 +24,10 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
 
     (async () => {
       try {
-        // Km aur samay Google se; na mile to purana OpenStreetMap tarika
-        const gr = await getGoogleRoute({ from, to, pickupAddress });
+        // Km aur samay Ola Maps se; na mile to purana OpenStreetMap tarika
+        const gr = await getOlaRoute({ from, to, pickupAddress });
         const g = gr && !gr.error ? gr : null;
-        const googleError = gr && gr.error ? gr.error : '';
+        const olaError = gr && gr.error ? gr.error : '';
         if (cancelled) return;
 
         let start = g ? g.start : null;
@@ -43,7 +43,7 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
           return;
         }
 
-        // Map par line OSRM se (sirf dikhane ke liye). Wo na chale aur Google ka km mil gaya ho to seedhi line.
+        // Map par line OSRM se (sirf dikhane ke liye). Wo na chale aur Ola ka km mil gaya ho to seedhi line.
         let route = null;
         try {
           route = await getRoute(start, end);
@@ -67,7 +67,7 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
         L.marker([start.lat, start.lon], { icon: pin(L, 'A', '#0B3A8F') }).addTo(map);
         L.marker([end.lat, end.lon], { icon: pin(L, 'B', '#E0A800') }).addTo(map);
         map.fitBounds(line.getBounds(), { padding: [28, 28] });
-        setState({ status: 'ok', km, minutes, google: Boolean(g), googleError });
+        setState({ status: 'ok', km, minutes, ola: Boolean(g), olaError });
       } catch (e) {
         if (!cancelled) setState({ status: 'error', message: e.message });
       }
@@ -85,7 +85,7 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
         <div className="grid grid-cols-2 gap-2">
           <div className="stat">
             <p className="text-lg font-bold text-brand">{Math.round(state.km)} km</p>
-            <p className="text-[11px] text-slate-500">{from} se {to} tak ({state.google ? 'Google road' : 'road, andaza'})</p>
+            <p className="text-[11px] text-slate-500">{from} se {to} tak ({state.ola ? 'Ola road' : 'road, andaza'})</p>
           </div>
           <div className="stat">
             <p className="text-lg font-bold text-brand">{formatDuration(state.minutes)}</p>
@@ -107,13 +107,13 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
 
       {state.status === 'ok' && (
         <p className="text-xs text-slate-500">
-          {state.google
-            ? 'Km aur samay Google Maps ke hisaab se, ek taraf ka. Map par line sirf dikhane ke liye hai.'
+          {state.ola
+            ? 'Km aur samay Ola Maps ke hisaab se, ek taraf ka. Map par line sirf dikhane ke liye hai.'
             : 'Yeh ek taraf ka sabse chhota road route hai, andaza hai. Asli km chalne ke raaste par alag ho sakta hai.'}
           {tripDays > 1 ? ' Multi-day trip me total km isse zyada hoga.' : ''}
-          {!state.google && state.googleError && (
+          {!state.ola && state.olaError && (
             <span className="mt-1 block rounded-lg bg-amber-50 p-2 text-amber-800">
-              Google km nahi mila, isliye andaza dikh raha hai. Wajah: {state.googleError}
+              Ola km nahi mila, isliye andaza dikh raha hai. Wajah: {state.olaError}
             </span>
           )}
         </p>
