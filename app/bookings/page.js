@@ -132,7 +132,7 @@ export default function BookingsMarketPage() {
           booking={x}
           typeName={typeName(x.vehicle_type_id)}
           distance={d}
-          actions={<BookingActions booking={x} me={me} />}
+          actions={<BookingActions booking={x} me={me} canAccept={profile?.role !== 'admin'} />}
           footer={x.agent_id === me ? tx('Aapki booking') : myRequests.includes(x.id) ? tx('Aapne accept kar rakhi hai') : ''}
         />
       ))}
