@@ -1,13 +1,12 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/hooks';
 import { BOOKING_STATUS, FEATURE_LABELS } from '@/lib/labels';
 import { formatDateTime, formatMoney } from '@/lib/format';
-import CommissionPanel from '@/components/CommissionPanel';
 import RatingPanel from '@/components/RatingPanel';
 import RouteMapCard from '@/components/RouteMapCard';
 import { distanceKm, getPositionOnce } from '@/lib/location';
@@ -42,7 +41,6 @@ export default function BookingDetailPage() {
   const [reqMessage, setReqMessage] = useState('');
   const [phone, setPhone] = useState(null);
   const [nearDrop, setNearDrop] = useState(false);
-  const actionLock = useRef(false);
 
   useEffect(() => {
     if (session === null) router.replace('/login');
@@ -169,8 +167,6 @@ export default function BookingDetailPage() {
   const assignedDriver = booking.assigned_driver_id ? drivers[booking.assigned_driver_id] : null;
 
   async function run(key, fn, okText) {
-    if (actionLock.current) return;
-    actionLock.current = true;
     setBusy(key);
     setMsg(null);
     try {
@@ -184,7 +180,6 @@ export default function BookingDetailPage() {
     } catch (error) {
       setMsg({ type: 'err', text: error?.message || tx("Network error. Please try again.") });
     } finally {
-      actionLock.current = false;
       setBusy('');
     }
   }
@@ -227,8 +222,6 @@ export default function BookingDetailPage() {
   };
   async function finishTrip(rpcName, confirmText, okAgent, okDriver) {
     if (confirmText && !window.confirm(confirmText)) return;
-    if (actionLock.current) return;
-    actionLock.current = true;
     setBusy('status');
     setMsg(null);
     try {
@@ -248,7 +241,6 @@ export default function BookingDetailPage() {
     } catch (error) {
       setMsg({ type: 'err', text: error?.message || tx("Network error. Please try again.") });
     } finally {
-      actionLock.current = false;
       setBusy('');
     }
   }
@@ -455,7 +447,13 @@ export default function BookingDetailPage() {
       )}
 
       {(iAmAgent || iAmAssignedDriver) && ['assigned', 'started', 'completed'].includes(booking.status) && (
-        <div id="payment"><CommissionPanel booking={booking} me={me} agentName={agent?.full_name} /></div>
+        <div id="payment" className="card space-y-2 p-4">
+          <p className="font-semibold">{tx("Commission payment and booking chat")}</p>
+          <p className="text-sm text-slate-600">{tx("Open the booking-specific chat to share payment details, complete test payment, and view payment status.")}</p>
+          <Link href={`/messages/${iAmAgent ? booking.assigned_driver_id : booking.agent_id}?booking=${booking.id}`} className="btn-primary">
+            {tx("Open booking chat")}
+          </Link>
+        </div>
       )}
 
       {(iAmAgent || iAmAssignedDriver) && booking.status === 'completed' && (

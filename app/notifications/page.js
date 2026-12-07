@@ -55,7 +55,7 @@ export default function NotificationsPage() {
   if (session === undefined) return <p className="py-10 text-center text-slate-500">{tx("Load ho raha hai...")}</p>;
   if (!session) return null;
 
-  const icon = { new_booking: '🚖', new_vehicle: '📍', doc_expiry: '📄', subscription: '⭐' };
+  const icon = { new_booking: '🚖', booking_update: '💬', new_vehicle: '📍', doc_expiry: '📄', subscription: '⭐' };
   const unread = (rows || []).filter((n) => !n.read_at).length;
 
   return (

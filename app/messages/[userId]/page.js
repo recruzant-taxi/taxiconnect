@@ -23,6 +23,10 @@ export default function ChatThreadPage() {
   const [error, setError] = useState('');
   const [ctx, setCtx] = useState(null); // { booking, availability, share }
   const [booking, setBooking] = useState(null);
+  const [commissionOrder, setCommissionOrder] = useState(null);
+  const [bookingRequest, setBookingRequest] = useState(null);
+  const [customerPrivate, setCustomerPrivate] = useState(null);
+  const [workflowBusy, setWorkflowBusy] = useState('');
   const [avail, setAvail] = useState(null);
   const [mapOpen, setMapOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
@@ -78,6 +82,29 @@ export default function ChatThreadPage() {
     }
   }, [session, ctx]);
 
+
+  // Booking workflow state is isolated from the subscription-payment system.
+  useEffect(() => {
+    if (!session || !ctx?.booking || !booking) return;
+    let active = true;
+    (async () => {
+      const [orderRes, requestRes] = await Promise.all([
+        supabase.from('booking_commission_orders').select('*').eq('booking_id', ctx.booking).maybeSingle(),
+        supabase.from('booking_requests').select('id, status, driver_id').eq('booking_id', ctx.booking).eq('driver_id', userId).maybeSingle(),
+      ]);
+      if (!active) return;
+      setCommissionOrder(orderRes.data || null);
+      setBookingRequest(requestRes.data || null);
+      if (orderRes.data?.payment_status === 'paid') {
+        const { data: priv } = await supabase.from('booking_private').select('customer_name, customer_phone').eq('booking_id', ctx.booking).maybeSingle();
+        if (active) setCustomerPrivate(priv || null);
+      } else {
+        setCustomerPrivate(null);
+      }
+    })();
+    return () => { active = false; };
+  }, [session, ctx, booking, userId]);
+
   const load = useCallback(async () => {
     if (!session || !valid || !ctx || loadingRef.current) return;
     loadingRef.current = true;
@@ -98,12 +125,26 @@ export default function ChatThreadPage() {
       }
       setError('');
       setMsgs(data || []);
+      if (ctx.booking) {
+        const [{ data: latestOrder }, { data: latestBooking }] = await Promise.all([
+          supabase.from('booking_commission_orders').select('*').eq('booking_id', ctx.booking).maybeSingle(),
+          supabase.from('bookings').select('id, booking_no, status, trip_type, from_city, to_city, from_lat, from_lon, to_lat, to_lon, pickup_time, pickup_address, trip_days, total_amount, driver_rate, commission, agent_id, assigned_driver_id').eq('id', ctx.booking).maybeSingle(),
+        ]);
+        setCommissionOrder(latestOrder || null);
+        if (latestBooking) setBooking(latestBooking);
+        if (latestOrder?.payment_status === 'paid') {
+          const { data: priv } = await supabase.from('booking_private').select('customer_name, customer_phone').eq('booking_id', ctx.booking).maybeSingle();
+          setCustomerPrivate(priv || null);
+        } else {
+          setCustomerPrivate(null);
+        }
+      }
       const unread = (data || []).filter((m) => m.receiver_id === me && !m.read_at).map((m) => m.id);
       if (unread.length) {
         await supabase.from('messages').update({ read_at: new Date().toISOString() }).in('id', unread);
       }
     } catch (err) {
-      setError(err?.message || 'Chat load nahi ho paayi. Dobara koshish karein.');
+      setError(err?.message || 'Could not load the chat. Please try again.');
       setMsgs((current) => current === undefined ? [] : current);
     } finally {
       loadingRef.current = false;
@@ -111,6 +152,8 @@ export default function ChatThreadPage() {
   }, [session, userId, valid, ctx]);
 
   useEffect(() => {
+    // Pehli render par session undefined aur ctx null hota hai; tab session.user.id padhne se chat page crash hota tha.
+    if (!session || !valid || !ctx) return undefined;
     load();
     // 5-second full-table polling caused unnecessary requests and UI jank.
     // Refresh less often and only while the chat tab is visible.
@@ -139,7 +182,7 @@ export default function ChatThreadPage() {
       document.removeEventListener('visibilitychange', onVisible);
       supabase.removeChannel(channel);
     };
-  }, [load]);
+  }, [load, session, valid, ctx, userId]);
 
   const count = msgs ? msgs.length : 0;
   useEffect(() => {
@@ -189,7 +232,7 @@ export default function ChatThreadPage() {
       await load();
       return true;
     } catch (err) {
-      setError(err?.message || 'Message nahi bheja ja saka. Dobara koshish karein.');
+      setError(err?.message || 'Could not send the message. Please try again.');
       return false;
     } finally {
       setSending(false);
@@ -206,6 +249,71 @@ export default function ChatThreadPage() {
   async function shareBooking(b) {
     const body = `📎 Booking shared: TC${b.booking_no || ''} · ${b.from_city} → ${b.to_city}, ${formatDateTime(b.pickup_time)}, ${formatMoney(b.total_amount)}`;
     if (await insertMessage({ body, booking_id: b.id, availability_id: ctx.availability })) setShareOpen(false);
+  }
+
+
+  async function assignFromChat() {
+    if (!bookingRequest?.id || workflowBusy) return;
+    setWorkflowBusy('assign');
+    setError('');
+    try {
+      const { error: rpcError } = await supabase.rpc('assign_booking', { p_request_id: bookingRequest.id });
+      if (rpcError) throw rpcError;
+      setError('');
+      await load();
+      const [{ data: order }, { data: refreshedBooking }] = await Promise.all([
+        supabase.from('booking_commission_orders').select('*').eq('booking_id', booking.id).maybeSingle(),
+        supabase.from('bookings').select('id, booking_no, status, trip_type, from_city, to_city, from_lat, from_lon, to_lat, to_lon, pickup_time, pickup_address, trip_days, total_amount, driver_rate, commission, agent_id, assigned_driver_id').eq('id', booking.id).maybeSingle(),
+      ]);
+      setCommissionOrder(order || null);
+      if (refreshedBooking) setBooking(refreshedBooking);
+      setBookingRequest((current) => current ? { ...current, status: 'accepted' } : current);
+    } catch (err) {
+      setError(err?.message || 'Booking assign nahi ho saki.');
+    } finally {
+      setWorkflowBusy('');
+    }
+  }
+
+  async function shareCommissionDetails() {
+    if (!booking || !commissionOrder || workflowBusy) return;
+    setWorkflowBusy('share');
+    try {
+      const body = `Commission payment details · Booking TC${booking.booking_no || ''}\nAmount: ${formatMoney(commissionOrder.amount)}\nPlease pay the commission after agency assignment. Customer details unlock only after payment is verified.`;
+      await insertMessage({ body, booking_id: booking.id, availability_id: null });
+    } finally {
+      setWorkflowBusy('');
+    }
+  }
+
+  async function mockPayCommission() {
+    if (!booking || workflowBusy) return;
+    setWorkflowBusy('pay');
+    setError('');
+    try {
+      const { data: auth } = await supabase.auth.getSession();
+      const token = auth?.session?.access_token;
+      if (!token) throw new Error('Login session expire ho gayi. Dobara login karein.');
+      const response = await fetch('/api/mock/booking-commission', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ bookingId: booking.id }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'Mock payment failed.');
+      const { data: order } = await supabase.from('booking_commission_orders').select('*').eq('booking_id', booking.id).maybeSingle();
+      setCommissionOrder(order || null);
+      await load();
+      await insertMessage({
+        body: `Test commission payment successful for booking TC${booking.booking_no || ''}.`,
+        booking_id: booking.id,
+        availability_id: null,
+      });
+    } catch (err) {
+      setError(err?.message || 'Payment complete nahi ho paya.');
+    } finally {
+      setWorkflowBusy('');
+    }
   }
 
   const iAmAgent = booking && booking.agent_id === me;
@@ -249,6 +357,41 @@ export default function ChatThreadPage() {
               <Link href={`/bookings/${booking.id}#payment`} className="btn-dark px-3 py-2 text-xs">{tx("Payment")}</Link>
             )}
           </div>
+          {booking && (
+            <div className="mt-3 space-y-2 border-t border-slate-100 pt-3">
+              {iAmAgent && booking.status === 'open' && bookingRequest?.status === 'pending' && (
+                <button type="button" onClick={assignFromChat} disabled={!!workflowBusy}
+                  className="btn-primary w-full disabled:cursor-not-allowed disabled:opacity-60">
+                  {workflowBusy === 'assign' ? tx("Assign ho raha hai...") : tx("Assign booking")}
+                </button>
+              )}
+              {iAmAgent && commissionOrder && booking.assigned_driver_id === userId && (
+                <button type="button" onClick={shareCommissionDetails} disabled={!!workflowBusy}
+                  className="btn-ghost w-full disabled:opacity-60">
+                  {workflowBusy === 'share' ? tx("Sending...") : tx("Share payment details")}
+                </button>
+              )}
+              {!iAmAgent && booking.assigned_driver_id === me && commissionOrder?.payment_status !== 'paid' && Number(commissionOrder?.amount || 0) > 0 && (
+                <button type="button" onClick={mockPayCommission} disabled={!!workflowBusy}
+                  className="btn-primary w-full disabled:opacity-60">
+                  {workflowBusy === 'pay' ? tx("Processing mock payment...") : `${tx("Test commission payment")} · ${formatMoney(commissionOrder.amount)}`}
+                </button>
+              )}
+              {commissionOrder && (
+                <p className="text-xs text-slate-600">
+                  {tx("Commission payment status")}: <b>{commissionOrder.payment_status}</b>
+                  {commissionOrder.payout_status === 'hold' ? ` · ${tx("Agency payout is on hold until at least 12 hours after trip completion.")}` : ''}
+                </p>
+              )}
+              {customerPrivate && !iAmAgent && (
+                <div className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm">
+                  <p className="font-semibold text-green-800">{tx("Customer details unlocked")}</p>
+                  <p>{customerPrivate.customer_name || '—'}</p>
+                  {customerPrivate.customer_phone && <p>{customerPrivate.customer_phone}</p>}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -319,7 +462,7 @@ export default function ChatThreadPage() {
         <div ref={bottomRef} />
       </div>
 
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{tx(error)}</p>}
 
       <form onSubmit={send} className="flex gap-2">
         <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder={tx("Message likhein...")} maxLength={2000} />

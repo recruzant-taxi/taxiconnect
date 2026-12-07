@@ -12,12 +12,14 @@ import {
   VEHICLE_ROLES,
   isValidRegNumber,
 } from '@/lib/labels';
+import { useT } from '@/lib/i18n/provider';
 
 const MAX_FILE_MB = 5;
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 const EMPTY_FORM = { vehicle_type_id: '', reg_number: '', model_name: '', features: [], rc: null };
 
 export default function VehiclesPage() {
+  const tx = useT();
   const router = useRouter();
   const session = useSession();
   const { profile } = useProfile(session);
@@ -60,11 +62,11 @@ export default function VehiclesPage() {
   }, [loadAll]);
 
   if (session === undefined || (session && profile === undefined)) {
-    return <p className="py-10 text-center text-slate-500">Load ho raha hai...</p>;
+    return <p className="py-10 text-center text-slate-500">{tx("Load ho raha hai...")}</p>;
   }
   if (!session) return null;
   if (!profile) {
-    return <div className="card text-sm text-slate-700">Profile abhi load nahi hui. Page refresh karein.</div>;
+    return <div className="card text-sm text-slate-700">{tx("Profile abhi load nahi hui. Page refresh karein.")}</div>;
   }
 
   const typeName = (id) => types.find((t) => t.id === id)?.name || '';
@@ -82,24 +84,24 @@ export default function VehiclesPage() {
 
     const reg = form.reg_number.toUpperCase().replace(/[\s-]/g, '');
     if (!form.vehicle_type_id) {
-      setMsg({ type: 'err', text: 'Gaadi ka type chunein.' });
+      setMsg({ type: 'err', text: tx("Gaadi ka type chunein.") });
       return;
     }
     if (!isValidRegNumber(reg)) {
-      setMsg({ type: 'err', text: 'Gaadi ka number sahi likhein, jaise UK07AB1234.' });
+      setMsg({ type: 'err', text: tx("Gaadi ka number sahi likhein, jaise UK07AB1234.") });
       return;
     }
     const file = form.rc;
     if (!file) {
-      setMsg({ type: 'err', text: 'RC ki photo ya PDF upload karna zaroori hai.' });
+      setMsg({ type: 'err', text: tx("RC ki photo ya PDF upload karna zaroori hai.") });
       return;
     }
     if (!ALLOWED_TYPES.includes(file.type)) {
-      setMsg({ type: 'err', text: 'RC sirf JPG, PNG ya PDF me upload karein.' });
+      setMsg({ type: 'err', text: tx("RC sirf JPG, PNG ya PDF me upload karein.") });
       return;
     }
     if (file.size > MAX_FILE_MB * 1024 * 1024) {
-      setMsg({ type: 'err', text: `RC file ${MAX_FILE_MB} MB se chhoti honi chahiye.` });
+      setMsg({ type: 'err', text: tx("RC file {0} MB se chhoti honi chahiye.", [MAX_FILE_MB]) });
       return;
     }
 
@@ -113,7 +115,7 @@ export default function VehiclesPage() {
       .upload(path, file, { contentType: file.type });
     if (upErr) {
       setSaving(false);
-      setMsg({ type: 'err', text: `RC upload nahi hui: ${upErr.message}` });
+      setMsg({ type: 'err', text: tx("RC upload nahi hui: {0}", [upErr.message]) });
       return;
     }
 
@@ -130,7 +132,7 @@ export default function VehiclesPage() {
     if (error) {
       await supabase.storage.from('rc-photos').remove([path]);
       if (error.code === '23505') {
-        setMsg({ type: 'err', text: 'Yeh gaadi number pehle se registered hai.' });
+        setMsg({ type: 'err', text: tx("Yeh gaadi number pehle se registered hai.") });
       } else {
         setMsg({ type: 'err', text: error.message });
       }
@@ -140,35 +142,34 @@ export default function VehiclesPage() {
     setForm(EMPTY_FORM);
     setFileKey((k) => k + 1);
     setShowForm(false);
-    setMsg({ type: 'ok', text: 'Gaadi add ho gayi. Admin approve karega tab aap booking le paoge.' });
+    setMsg({ type: 'ok', text: tx("Gaadi add ho gayi. Admin approve karega tab aap booking le paoge.") });
     await loadAll();
   }
 
   async function deleteVehicle(id) {
-    if (!window.confirm('Is gaadi ko hatana hai?')) return;
+    if (!window.confirm(tx("Is gaadi ko hatana hai?"))) return;
     const { error } = await supabase.from('vehicles').delete().eq('id', id);
     if (error) {
       setMsg({ type: 'err', text: error.message });
       return;
     }
-    setMsg({ type: 'ok', text: 'Gaadi hata di gayi.' });
+    setMsg({ type: 'ok', text: tx("Gaadi hata di gayi.") });
     await loadAll();
   }
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-brand">Meri gaadiyan</h1>
+        <h1 className="text-2xl font-bold text-brand">{tx("Meri gaadiyan")}</h1>
         {!showForm && (
           <button onClick={() => { setShowForm(true); setMsg(null); }} className="btn-primary">
-            + Gaadi add karein
-          </button>
+            {tx("+ Gaadi add karein")}</button>
         )}
       </div>
 
       <Link href="/documents" className="flex items-center justify-between rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <span>Insurance, PUC, Permit aur RC ki expiry date jodein, renewal se pehle reminder milega.</span>
-        <span className="ml-3 font-semibold underline">Documents</span>
+        <span>{tx("Insurance, PUC, Permit aur RC ki expiry date jodein, renewal se pehle reminder milega.")}</span>
+        <span className="ml-3 font-semibold underline">{tx("Documents")}</span>
       </Link>
 
       {msg && (
@@ -177,16 +178,16 @@ export default function VehiclesPage() {
             msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
           }`}
         >
-          {msg.text}
+          {tx(msg.text)}
         </p>
       )}
 
       {showForm && (
         <form onSubmit={addVehicle} className="card space-y-4">
-          <h2 className="text-lg font-semibold text-slate-800">Nayi gaadi</h2>
+          <h2 className="text-lg font-semibold text-slate-800">{tx("Nayi gaadi")}</h2>
 
           <div>
-            <label className="label" htmlFor="vtype">Gaadi ka type</label>
+            <label className="label" htmlFor="vtype">{tx("Gaadi ka type")}</label>
             <select
               id="vtype"
               className="input"
@@ -194,43 +195,41 @@ export default function VehiclesPage() {
               onChange={(e) => setForm((f) => ({ ...f, vehicle_type_id: e.target.value }))}
               required
             >
-              <option value="">Chunein...</option>
+              <option value="">{tx("Chunein...")}</option>
               {types.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.name} ({t.seats} seater)
-                </option>
+                  {t.name} ({t.seats} {" "}{tx("seater)")}</option>
               ))}
             </select>
             <p className="mt-1 text-xs text-slate-500">
-              Admin approve karne ke baad type aur number badal nahi sakte, isliye sahi chunein.
-            </p>
+              {tx("Admin approve karne ke baad type aur number badal nahi sakte, isliye sahi chunein.")}</p>
           </div>
 
           <div>
-            <label className="label" htmlFor="reg">Gaadi ka number</label>
+            <label className="label" htmlFor="reg">{tx("Gaadi ka number")}</label>
             <input
               id="reg"
               className="input uppercase"
               value={form.reg_number}
               onChange={(e) => setForm((f) => ({ ...f, reg_number: e.target.value }))}
-              placeholder="UK07AB1234"
+              placeholder={tx("UK07AB1234")}
               required
             />
           </div>
 
           <div>
-            <label className="label" htmlFor="model">Model (optional)</label>
+            <label className="label" htmlFor="model">{tx("Model (optional)")}</label>
             <input
               id="model"
               className="input"
               value={form.model_name}
               onChange={(e) => setForm((f) => ({ ...f, model_name: e.target.value }))}
-              placeholder="jaise Swift Dzire 2021"
+              placeholder={tx("jaise Swift Dzire 2021")}
             />
           </div>
 
           <div>
-            <span className="label">Khaas suvidhayen</span>
+            <span className="label">{tx("Khaas suvidhayen")}</span>
             <div className="flex flex-wrap gap-2">
               {FEATURE_OPTIONS.map((f) => (
                 <label
@@ -244,14 +243,14 @@ export default function VehiclesPage() {
                     checked={form.features.includes(f.key)}
                     onChange={() => toggleFeature(f.key)}
                   />
-                  {f.label}
+                  {tx(f.label)}
                 </label>
               ))}
             </div>
           </div>
 
           <div>
-            <label className="label" htmlFor="rc">RC (photo ya PDF)</label>
+            <label className="label" htmlFor="rc">{tx("RC (photo ya PDF)")}</label>
             <input
               key={fileKey}
               id="rc"
@@ -264,15 +263,14 @@ export default function VehiclesPage() {
 
           <div className="flex gap-2">
             <button type="submit" disabled={saving} className="btn-primary flex-1">
-              {saving ? 'Save ho raha hai...' : 'Gaadi save karein'}
+              {saving ? tx("Save ho raha hai...") : tx("Gaadi save karein")}
             </button>
             <button
               type="button"
               onClick={() => { setShowForm(false); setForm(EMPTY_FORM); setFileKey((k) => k + 1); }}
               className="btn-ghost"
             >
-              Cancel
-            </button>
+              {tx("Cancel")}</button>
           </div>
         </form>
       )}
@@ -280,11 +278,10 @@ export default function VehiclesPage() {
       {loadError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{loadError}</p>}
 
       {vehicles === undefined ? (
-        <p className="py-6 text-center text-slate-500">Load ho raha hai...</p>
+        <p className="py-6 text-center text-slate-500">{tx("Load ho raha hai...")}</p>
       ) : vehicles.length === 0 ? (
         <div className="card text-center text-sm text-slate-500">
-          Abhi koi gaadi add nahi hai. Upar se pehli gaadi add karein.
-        </div>
+          {tx("Abhi koi gaadi add nahi hai. Upar se pehli gaadi add karein.")}</div>
       ) : (
         <div className="space-y-3">
           {vehicles.map((v) => {
@@ -299,14 +296,14 @@ export default function VehiclesPage() {
                       {v.model_name ? ` · ${v.model_name}` : ''}
                     </p>
                   </div>
-                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${st.cls}`}>{st.text}</span>
+                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${st.cls}`}>{tx(st.text)}</span>
                 </div>
 
                 {v.features?.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {v.features.map((k) => (
                       <span key={k} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600">
-                        {FEATURE_LABELS[k] || k}
+                        {tx(FEATURE_LABELS[k]) || k}
                       </span>
                     ))}
                   </div>
@@ -314,21 +311,19 @@ export default function VehiclesPage() {
 
                 {v.status === 'pending' && (
                   <div className="mt-3 flex items-center justify-between gap-3">
-                    <p className="text-xs text-amber-700">Admin RC check karke approve karega.</p>
+                    <p className="text-xs text-amber-700">{tx("Admin RC check karke approve karega.")}</p>
                     <button onClick={() => deleteVehicle(v.id)} className="text-xs font-semibold text-red-600">
-                      Hatayein
-                    </button>
+                      {tx("Hatayein")}</button>
                   </div>
                 )}
                 {v.status === 'approved' && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Link href="/availability/new" className="btn-accent">
-                      Khali gaadi post karein
-                    </Link>
+                      {tx("Khali gaadi post karein")}</Link>
                   </div>
                 )}
                 {v.status === 'blocked' && (
-                  <p className="mt-3 text-xs text-red-600">Yeh gaadi block hai. Admin se sampark karein.</p>
+                  <p className="mt-3 text-xs text-red-600">{tx("Yeh gaadi block hai. Admin se sampark karein.")}</p>
                 )}
               </div>
             );

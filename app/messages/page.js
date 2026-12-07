@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -17,14 +17,17 @@ export default function MessagesPage() {
   const [chats, setChats] = useState(undefined);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState('all');
+  const loadingRef = useRef(false);
 
   useEffect(() => {
     if (session === null) router.replace('/login');
   }, [session, router]);
 
   const load = useCallback(async () => {
-    if (!session) return;
+    if (!session || loadingRef.current) return;
+    loadingRef.current = true;
     const me = session.user.id;
+    try {
     const { data, error: err } = await supabase
       .from('messages')
       .select('id, sender_id, receiver_id, body, created_at, read_at, booking_id, availability_id')
@@ -59,13 +62,31 @@ export default function MessagesPage() {
     const bookings = Object.fromEntries((b.data || []).map((x) => [x.id, x]));
     const avail = Object.fromEntries((a.data || []).map((x) => [x.id, x]));
     setChats(list.map((c) => ({ ...c, person: people[c.other], booking: bookings[c.booking_id], av: avail[c.availability_id] })));
+    } catch (loadError) {
+      setError(loadError?.message || 'Chat list load nahi ho saki.');
+    } finally {
+      loadingRef.current = false;
+    }
   }, [session]);
 
   useEffect(() => {
+    if (!session) return undefined;
     load();
-    const t = setInterval(load, 8000);
-    return () => clearInterval(t);
-  }, [load]);
+    const channel = supabase
+      .channel(`chat-list-${session.user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => load())
+      .subscribe();
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') load();
+    }, 45000);
+    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', onVisible);
+      supabase.removeChannel(channel);
+    };
+  }, [load, session]);
 
   if (session === undefined || (session && chats === undefined)) return <CardSkeleton count={4} />;
   if (!session) return null;
