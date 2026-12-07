@@ -40,3 +40,11 @@
 - App performance and hanging/button behaviour cannot be conclusively verified from static source alone; browser/device E2E testing is still required.
 - The Supabase Site URL / allow-list values must be configured in the dashboard; code cannot change those remote settings.
 - Never commit real `.env.local` values or server secrets. Keep `SUPABASE_SERVICE_ROLE_KEY`, Razorpay secrets and third-party API keys server-only.
+
+## Stability follow-up (2026-12-07)
+
+The follow-up source patch adds a 30-second network request timeout to the shared Supabase client, removes the chat's aggressive 5-second full refresh loop, uses Supabase Realtime for thread updates with a 45-second visible-tab recovery refresh, limits each chat fetch to the latest 100 messages, and prevents overlapping chat loads. Booking-detail mutations now use a synchronous ref lock to prevent rapid double-clicks from submitting duplicate requests. Global CSS adds mobile viewport safeguards, focus-visible states, reduced-motion support, and smaller mobile card spacing.
+
+Validation performed: all 106 JavaScript/JSX files passed TypeScript parser transpilation; `node scripts/check-i18n.mjs` ran and reported 641/745 Hindi strings translated (104 untranslated), with no invalid placeholders or extra keys. A full Next.js production build was not run because dependencies were not installed in this environment (the npm install attempt timed out).
+
+Payment safety note: the existing Round 13 database functions already schedule verified drops for release no earlier than 24 hours after confirmation; GPS exceptions remain held until approval, then start a 24-hour release window. This is a stronger minimum than the requested 12 hours. However, the current app still has the legacy manual commission confirmation UI; automatic Razorpay commission collection and automatic agency payout are NOT yet active. They require a verified payment/payout provider account and separate webhook/payout integration. Subscription payments remain separate.

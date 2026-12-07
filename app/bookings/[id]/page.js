@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -42,6 +42,7 @@ export default function BookingDetailPage() {
   const [reqMessage, setReqMessage] = useState('');
   const [phone, setPhone] = useState(null);
   const [nearDrop, setNearDrop] = useState(false);
+  const actionLock = useRef(false);
 
   useEffect(() => {
     if (session === null) router.replace('/login');
@@ -168,6 +169,8 @@ export default function BookingDetailPage() {
   const assignedDriver = booking.assigned_driver_id ? drivers[booking.assigned_driver_id] : null;
 
   async function run(key, fn, okText) {
+    if (actionLock.current) return;
+    actionLock.current = true;
     setBusy(key);
     setMsg(null);
     try {
@@ -181,6 +184,7 @@ export default function BookingDetailPage() {
     } catch (error) {
       setMsg({ type: 'err', text: error?.message || tx("Network error. Please try again.") });
     } finally {
+      actionLock.current = false;
       setBusy('');
     }
   }
@@ -223,6 +227,8 @@ export default function BookingDetailPage() {
   };
   async function finishTrip(rpcName, confirmText, okAgent, okDriver) {
     if (confirmText && !window.confirm(confirmText)) return;
+    if (actionLock.current) return;
+    actionLock.current = true;
     setBusy('status');
     setMsg(null);
     try {
@@ -242,6 +248,7 @@ export default function BookingDetailPage() {
     } catch (error) {
       setMsg({ type: 'err', text: error?.message || tx("Network error. Please try again.") });
     } finally {
+      actionLock.current = false;
       setBusy('');
     }
   }
