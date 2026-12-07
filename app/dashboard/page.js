@@ -10,45 +10,23 @@ import InstallPrompt from '@/components/InstallPrompt';
 import { useT } from '@/lib/i18n/provider';
 
 // href null = abhi bana nahi (agle round me aayega)
+const USER_MENU = [
+  { label: 'Booking post karo', href: '/bookings/new' },
+  { label: 'Naye bookings dekho', href: '/bookings' },
+  { label: 'Meri bookings', href: '/my-bookings' },
+  { label: 'Meri gaadiyan', href: '/vehicles' },
+  { label: 'Khali gaadiyan board', href: '/availability' },
+  { label: 'Khali gaadi post karo', href: '/availability/new' },
+  { label: 'Commissions', href: '/commissions' },
+  { label: 'Payment account (commission ke liye)', href: '/payout' },
+  { label: 'Chat', href: '/messages' },
+  { label: 'Plan aur payment', href: '/subscription' },
+];
+
 const MENU = {
-  driver: [
-    { label: 'Naye bookings dekho', href: '/bookings' },
-    { label: 'Meri bookings', href: '/my-bookings' },
-    { label: 'Meri gaadiyan', href: '/vehicles' },
-    { label: 'Khali gaadi post karo', href: '/availability/new' },
-    { label: 'Commission (dena hai)', href: '/commissions' },
-    { label: 'Chat', href: '/messages' },
-    { label: 'Plan aur payment', href: '/subscription' },
-  ],
-  owner: [
-    { label: 'Naye bookings dekho', href: '/bookings' },
-    { label: 'Meri bookings', href: '/my-bookings' },
-    { label: 'Meri gaadiyan', href: '/vehicles' },
-    { label: 'Khali gaadi post karo', href: '/availability/new' },
-    { label: 'Commission (dena hai)', href: '/commissions' },
-    { label: 'Chat', href: '/messages' },
-    { label: 'Plan aur payment', href: '/subscription' },
-  ],
-  operator: [
-    { label: 'Booking post karo', href: '/bookings/new' },
-    { label: 'Meri bookings', href: '/my-bookings' },
-    { label: 'Naye bookings dekho', href: '/bookings' },
-    { label: 'Meri gaadiyan', href: '/vehicles' },
-    { label: 'Khali gaadiyan board', href: '/availability' },
-    { label: 'Commissions', href: '/commissions' },
-    { label: 'Payment account (commission ke liye)', href: '/payout' },
-    { label: 'Chat', href: '/messages' },
-    { label: 'Plan aur payment', href: '/subscription' },
-  ],
-  agent: [
-    { label: 'Booking post karo', href: '/bookings/new' },
-    { label: 'Meri bookings', href: '/my-bookings' },
-    { label: 'Khali gaadiyan dekho', href: '/availability' },
-    { label: 'Commission (milna hai)', href: '/commissions' },
-    { label: 'Payment account (commission ke liye)', href: '/payout' },
-    { label: 'Chat', href: '/messages' },
-    { label: 'Plan aur payment', href: '/subscription' },
-  ],
+  driver: USER_MENU,
+  operator: USER_MENU,
+  agency: USER_MENU,
   admin: [
     { label: 'Admin panel', href: '/admin' },
     { label: 'Bookings', href: '/bookings' },

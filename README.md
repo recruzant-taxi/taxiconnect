@@ -223,3 +223,26 @@ Aapke paas 2 account hone chahiye: **Agent** (jo aap pehle se use kar rahe ho) a
 4. Test: naya invoice banao aur PDF download karo. Signature "For <business name>" ke neeche, signature line ke upar dikhna chahiye.
 
 Dhyan rahe: signature sirf **naye** invoices par aata hai. Purane (pehle se issue ho chuke) invoice waise hi rehte hain; unhe chahiye to **Duplicate as new** se naya bana lo.
+
+
+## Email verification redirect (important)
+
+The app sends signup confirmation links to `/auth/callback` on the same TaxiConnect host.
+In Supabase Dashboard → Authentication → URL Configuration:
+
+- Site URL: `https://taxiconnect-black.vercel.app`
+- Redirect URL allow-list: `https://taxiconnect-black.vercel.app/**`
+- Add your Vercel preview hostname pattern separately if you use preview deployments.
+
+After deploying this code, test signup with a new email address. The link should return to
+`https://taxiconnect-black.vercel.app/auth/callback` and then open `/profile`. Do not use
+`vercel.com` as the Supabase Site URL; that is Vercel's dashboard domain, not the TaxiConnect app.
+
+## Four-role model
+
+The signup UI now offers only Driver, Operator and Agency; Admin is provisioned separately.
+Before enabling the role update in production, take a fresh database backup and run
+`sql/round14_four_role_model.sql` after the previously applied TaxiConnect migrations.
+It maps legacy `agent` and `owner` profiles to `agency`. The old PostgreSQL enum label
+`owner` may remain as an unused legacy label because PostgreSQL cannot safely drop an enum
+label in-place. Admin is excluded from the marketplace insert triggers.
