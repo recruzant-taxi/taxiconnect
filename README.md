@@ -7,6 +7,13 @@ Round 5: commission paid flow (UTR proof, dono taraf ki confirmation), rating, s
 Round 4: free Trip Bill / GST Invoice maker (English PDF, duty slip + toll receipts merged into one PDF, share link), phone number after assign, install-as-app (PWA).
 Round 6: Taxi Sanchalak jaisa naya look (TaxiConnect ka blue + yellow theme wahi), neeche bottom navigation (Market, My Bookings, +, Chat, Profile), Market me Bookings / Khali Gaadi tabs, My Bookings me Posted / Received tabs + search + filter, naye booking cards (Total, Driver ka rate, Commission), Profile hub (/account), aur booking kholne par **Route aur km ka map**. Koi purana function hataya nahi gaya, sab Profile hub, Dashboard ya Market me mil jayenge.
 
+### Round 11 (Ola autocomplete, Google map panel, language fixes)
+- **Jagah ka dropdown:** booking post/edit aur khali gaadi post me "Kahan se / Kahan tak" likhte hi Ola Maps ke suggestions aate hain (`components/PlaceInput.js`, `app/api/places`). Chunne par sahi coordinates save hote hain aur km unhi se nikalta hai.
+- **Map:** Leaflet hata diya. Map Google ka apna panel (iframe, bina key). Km/samay Ola Maps se (`app/api/route-km`, key `OLA_MAPS_API_KEY` sirf server par).
+- **Location Ola se:** booking ke pickup/drop ke coordinates (Market card ka "kitna door") ab Ola se aate hain. Purani bookings ke coordinates purane rehte hain.
+- **Card par km:** `sql/round11_route_km.sql` Supabase SQL Editor me chalayein (bina iske bhi booking post hoti hai, bas km nahi dikhta).
+- **Language:** chat tabs, signup ke hints, payout errors, home page text, notification text English me theek kiye.
+
 ### Round 10 (Language: English default, Hindi, Hinglish)
 - **Signup par** pehle language chunni padti hai (English / हिन्दी / Hinglish), phir poora app usi me chalta hai. Language account me save hoti hai, to doosre phone par login karne par bhi wahi rehti hai.
 - Baad me badalne ke liye: **Profile > General > Language**. Page reload nahi hota. (Login se pehle upar dropdown bhi hai.)

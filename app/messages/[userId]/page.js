@@ -63,14 +63,14 @@ export default function ChatThreadPage() {
     if (ctx.booking) {
       supabase
         .from('bookings')
-        .select('id, booking_no, status, trip_type, from_city, to_city, pickup_time, pickup_address, trip_days, total_amount, driver_rate, commission, agent_id, assigned_driver_id')
+        .select('id, booking_no, status, trip_type, from_city, to_city, from_lat, from_lon, to_lat, to_lon, pickup_time, pickup_address, trip_days, total_amount, driver_rate, commission, agent_id, assigned_driver_id')
         .eq('id', ctx.booking)
         .maybeSingle()
         .then(({ data }) => setBooking(data));
     } else if (ctx.availability) {
       supabase
         .from('vehicle_availability')
-        .select('id, driver_id, from_city, to_city, available_from, available_till, expected_price')
+        .select('id, driver_id, from_city, to_city, lat, lon, available_from, available_till, expected_price')
         .eq('id', ctx.availability)
         .maybeSingle()
         .then(({ data }) => setAvail(data));
@@ -162,7 +162,7 @@ export default function ChatThreadPage() {
   }
 
   async function shareBooking(b) {
-    const body = `📎 Booking share ki: TC${b.booking_no || ''} · ${b.from_city} → ${b.to_city}, ${formatDateTime(b.pickup_time)}, ${formatMoney(b.total_amount)}`;
+    const body = `📎 Booking shared: TC${b.booking_no || ''} · ${b.from_city} → ${b.to_city}, ${formatDateTime(b.pickup_time)}, ${formatMoney(b.total_amount)}`;
     if (await insertMessage({ body, booking_id: b.id, availability_id: ctx.availability })) setShareOpen(false);
   }
 
@@ -291,6 +291,8 @@ export default function ChatThreadPage() {
         to={booking ? booking.to_city : avail ? avail.to_city : ''}
         pickupAddress={booking ? booking.pickup_address : null}
         tripDays={booking ? booking.trip_days : 1}
+        fromCoord={booking ? { lat: booking.from_lat, lon: booking.from_lon } : avail ? { lat: avail.lat, lon: avail.lon } : null}
+        toCoord={booking ? { lat: booking.to_lat, lon: booking.to_lon } : null}
       />
     </div>
   );

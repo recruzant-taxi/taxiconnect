@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { syncReminders } from '@/lib/reminders';
+import { useT } from '@/lib/i18n/provider';
 
 async function showBrowserNotification(n) {
   try {
@@ -22,6 +23,7 @@ async function showBrowserNotification(n) {
 }
 
 export default function NotificationBell({ userId }) {
+  const tx = useT();
   const pathname = usePathname();
   const [count, setCount] = useState(0);
   const lastRefresh = useRef(0);
@@ -76,7 +78,7 @@ export default function NotificationBell({ userId }) {
   return (
     <Link
       href="/notifications"
-      aria-label={count ? `${count} nayi notification` : 'Notifications'}
+      aria-label={count ? tx("{0} new notifications", [count]) : tx("Notifications")}
       className="relative flex h-9 w-9 items-center justify-center rounded-full bg-surface text-slate-600 hover:bg-slate-200"
     >
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

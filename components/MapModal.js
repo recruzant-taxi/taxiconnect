@@ -4,7 +4,7 @@ import RouteMap from '@/components/RouteMap';
 import { useT } from '@/lib/i18n/provider';
 
 // Card ya chat se map ek popup me: route aur km
-export default function MapModal({ open, onClose, from, to, pickupAddress, tripDays }) {
+export default function MapModal({ open, onClose, from, to, pickupAddress, tripDays, fromCoord, toCoord }) {
   const tx = useT();
   if (!open) return null;
   return (
@@ -22,7 +22,7 @@ export default function MapModal({ open, onClose, from, to, pickupAddress, tripD
           </button>
         </div>
         {to ? (
-          <RouteMap from={from} to={to} pickupAddress={pickupAddress} tripDays={tripDays} />
+          <RouteMap from={from} to={to} pickupAddress={pickupAddress} tripDays={tripDays} fromCoord={fromCoord} toCoord={toCoord} />
         ) : (
           <p className="text-sm text-slate-500">{tx("Is post me drop shehar nahi hai, isliye route nahi dikha sakte.")}</p>
         )}

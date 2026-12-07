@@ -5,6 +5,7 @@ import { primeBooking } from '@/lib/bookingCache';
 import { BOOKING_STATUS, FEATURE_LABELS } from '@/lib/labels';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import { distanceText } from '@/lib/location';
+import { formatDuration } from '@/lib/maps';
 import { useT } from '@/lib/i18n/provider';
 
 export default function BookingCard({ booking, typeName, footer, distance, actions }) {
@@ -47,6 +48,12 @@ export default function BookingCard({ booking, typeName, footer, distance, actio
           </span>
         ))}
         {near && <span className="rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-green-700">📍 {near}</span>}
+        {booking.route_km != null && (
+          <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700">
+            🛣️ ~{Math.round(Number(booking.route_km))} km
+            {booking.route_minutes != null ? ` · ${formatDuration(Number(booking.route_minutes), tx)}` : ''}
+          </span>
+        )}
       </div>
 
       <div className="mt-3 grid grid-cols-3 gap-2">

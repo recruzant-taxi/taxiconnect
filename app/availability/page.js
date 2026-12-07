@@ -271,7 +271,7 @@ export default function AvailabilityBoardPage() {
           {hasMore && <div ref={ref} className="py-4 text-center text-xs text-slate-400">{tx("Aur gaadiyan load ho rahi hain...")}</div>}
         </div>
       )}
-      <MapModal open={Boolean(mapFor)} onClose={() => setMapFor(null)} from={mapFor ? mapFor.from_city : ''} to={mapFor ? mapFor.to_city : ''} tripDays={1} />
+      <MapModal open={Boolean(mapFor)} onClose={() => setMapFor(null)} from={mapFor ? mapFor.from_city : ''} to={mapFor ? mapFor.to_city : ''} tripDays={1} fromCoord={mapFor ? { lat: mapFor.lat, lon: mapFor.lon } : null} />
     </div>
   );
 }

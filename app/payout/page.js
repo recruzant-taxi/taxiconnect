@@ -101,7 +101,7 @@ function buildRow(form) {
     const file = form.qr;
     if (!file) return { error: 'QR code ki photo upload karein.' };
     if (!ALLOWED_TYPES.includes(file.type)) return { error: 'QR sirf JPG, PNG ya WEBP me upload karein.' };
-    if (file.size > MAX_FILE_MB * 1024 * 1024) return { error: `File ${MAX_FILE_MB} MB se chhoti honi chahiye.` };
+    if (file.size > MAX_FILE_MB * 1024 * 1024) return { error: 'File must be smaller than {0} MB.', args: [MAX_FILE_MB] };
   }
   return { row };
 }
@@ -159,7 +159,7 @@ export default function PayoutPage() {
     e.preventDefault();
     setMsg(null);
     const built = buildRow(form);
-    if (built.error) return setMsg({ type: 'err', text: built.error });
+    if (built.error) return setMsg({ type: 'err', text: tx(built.error, built.args) });
     const row = built.row;
 
     setSaving(true);

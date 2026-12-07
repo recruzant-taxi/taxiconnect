@@ -42,6 +42,8 @@ export default function BookingActions({ booking, me }) {
         to={booking.to_city}
         pickupAddress={booking.pickup_address}
         tripDays={booking.trip_days}
+        fromCoord={{ lat: booking.from_lat, lon: booking.from_lon }}
+        toCoord={{ lat: booking.to_lat, lon: booking.to_lon }}
       />
     </>
   );
