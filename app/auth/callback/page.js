@@ -16,7 +16,7 @@ export default function AuthCallbackPage() {
   const tx = useT();
   const router = useRouter();
   const started = useRef(false);
-  const [message, setMessage] = useState('Email verify ho raha hai...');
+  const [message, setMessage] = useState('Verifying your email...');
 
   useEffect(() => {
     if (started.current) return;
@@ -45,18 +45,18 @@ export default function AuthCallbackPage() {
           if (access_token && refresh_token) {
             result = await supabase.auth.setSession({ access_token, refresh_token });
           } else {
-            throw new Error('Verification link invalid ya expire ho gaya hai. Naya email link mangwayein.');
+            throw new Error('This verification link is invalid or has expired. Please request a new email link.');
           }
         }
 
         if (result?.error) throw result.error;
         const next = safeNext(params.get('next'));
         if (active) {
-          setMessage('Verification successful. TaxiConnect khul raha hai...');
+          setMessage('Verification successful. Opening TaxiConnect...');
           router.replace(next);
         }
       } catch (error) {
-        if (active) setMessage(error?.message || 'Email verification nahi ho payi. Naya link mangwayein.');
+        if (active) setMessage(error?.message || 'Email verification failed. Please request a new link.');
       }
     }
 
@@ -67,7 +67,7 @@ export default function AuthCallbackPage() {
   return (
     <div className="card mx-auto max-w-md text-center">
       <h1 className="text-xl font-bold text-brand">{tx('Email verification')}</h1>
-      <p className="mt-3 text-sm text-slate-600">{message}</p>
+      <p className="mt-3 text-sm text-slate-600">{tx(message)}</p>
       <a href="/login" className="btn-primary mt-5 inline-flex">{tx('Login karein')}</a>
     </div>
   );

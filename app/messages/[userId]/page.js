@@ -103,7 +103,7 @@ export default function ChatThreadPage() {
         await supabase.from('messages').update({ read_at: new Date().toISOString() }).in('id', unread);
       }
     } catch (err) {
-      setError(err?.message || 'Chat load nahi ho paayi. Dobara koshish karein.');
+      setError(err?.message || 'Could not load the chat. Please try again.');
       setMsgs((current) => current === undefined ? [] : current);
     } finally {
       loadingRef.current = false;
@@ -111,6 +111,8 @@ export default function ChatThreadPage() {
   }, [session, userId, valid, ctx]);
 
   useEffect(() => {
+    // Pehli render par session undefined aur ctx null hota hai; tab session.user.id padhne se chat page crash hota tha.
+    if (!session || !valid || !ctx) return undefined;
     load();
     // 5-second full-table polling caused unnecessary requests and UI jank.
     // Refresh less often and only while the chat tab is visible.
@@ -139,7 +141,7 @@ export default function ChatThreadPage() {
       document.removeEventListener('visibilitychange', onVisible);
       supabase.removeChannel(channel);
     };
-  }, [load]);
+  }, [load, session, valid, ctx, userId]);
 
   const count = msgs ? msgs.length : 0;
   useEffect(() => {
@@ -189,7 +191,7 @@ export default function ChatThreadPage() {
       await load();
       return true;
     } catch (err) {
-      setError(err?.message || 'Message nahi bheja ja saka. Dobara koshish karein.');
+      setError(err?.message || 'Could not send the message. Please try again.');
       return false;
     } finally {
       setSending(false);
@@ -319,7 +321,7 @@ export default function ChatThreadPage() {
         <div ref={bottomRef} />
       </div>
 
-      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
+      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{tx(error)}</p>}
 
       <form onSubmit={send} className="flex gap-2">
         <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder={tx("Message likhein...")} maxLength={2000} />
