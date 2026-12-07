@@ -35,16 +35,24 @@ export default function RatingPanel({ booking, me }) {
     if (stars < 1) return setMsg({ type: 'err', text: tx("Choose 1 to 5 stars.") });
     setBusy(true);
     setMsg(null);
-    const { error } = await supabase.from('ratings').insert({
-      booking_id: booking.id,
-      rater_id: me,
-      ratee_id: otherId,
-      stars,
-      comment: comment.trim() || null,
-    });
-    setBusy(false);
-    if (error) return setMsg({ type: 'err', text: error.message });
-    await load();
+    try {
+      const { error } = await supabase.from('ratings').insert({
+        booking_id: booking.id,
+        rater_id: me,
+        ratee_id: otherId,
+        stars,
+        comment: comment.trim() || null,
+      });
+      if (error) {
+        setMsg({ type: 'err', text: error.message });
+        return;
+      }
+      await load();
+    } catch (error) {
+      setMsg({ type: 'err', text: error?.message || tx("Network error. Please try again.") });
+    } finally {
+      setBusy(false);
+    }
   }
 
   const starRow = (n, onPick) => (

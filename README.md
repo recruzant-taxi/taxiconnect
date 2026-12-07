@@ -1,5 +1,7 @@
 # TaxiConnect India - Round 1 to 10
 
+> **Zaroori setup note (uploaded ZIP audit):** Is archive me poora original/base Supabase schema aur purane Round 1–5 setup SQL maujood nahi hain. README ke neeche purane rounds ke kuch historical instructions aise SQL filenames ka zikr karte hain jo is ZIP me nahi hain. Un files ko dhoondhe bina ya database schema verify kiye un steps ko follow na karein. Pehle `sql/00_read_only_security_audit.sql` run karke actual TaxiConnect Supabase schema/policies ka output save karein. `AUDIT-AND-SETUP.md` aur neeche "TaxiConnect security and stability update" section current ZIP ke verified scope ko batata hai.
+
 Round 1: login (email + password), role chunna, profile aur KYC document upload, dashboard.
 Round 2: gaadi add karna (RC upload), khali gaadi post karna, khali gaadiyon ka board (filter ke saath).
 Round 3: booking post (rate + commission), driver accept, agent assign, trip start/complete, chat, payment account.
@@ -15,7 +17,7 @@ Round 6: Taxi Sanchalak jaisa naya look (TaxiConnect ka blue + yellow theme wahi
 - **Language:** chat tabs, signup ke hints, payout errors, home page text, notification text English me theek kiye.
 
 ### Round 10 (Language: English default, Hindi, Hinglish)
-- **Signup par** pehle language chunni padti hai (English / हिन्दी / Hinglish), phir poora app usi me chalta hai. Language account me save hoti hai, to doosre phone par login karne par bhi wahi rehti hai.
+- **Available languages:** English, हिन्दी and Hinglish (Roman Hindi). English default hai. Signup par language chunein; baad me Profile > General > Language se badal sakte hain. Language account me save hoti hai, to doosre phone par login karne par bhi wahi rehti hai.
 - Baad me badalne ke liye: **Profile > General > Language**. Page reload nahi hota. (Login se pehle upar dropdown bhi hai.)
 - App ka lagbhag saara text translate hota hai (`tx("...")` har jagah). Kisi text ka translation na ho to wo Hinglish me hi dikhta hai.
 - Naya text likhte waqt: component me `const tx = useT();` (import `@/lib/i18n/provider`) aur `tx("Hinglish text")`. English/Hindi translation `lib/i18n/en.js` aur `lib/i18n/hi.js` me key = wahi Hinglish text.
@@ -58,6 +60,20 @@ Round 6: Taxi Sanchalak jaisa naya look (TaxiConnect ka blue + yellow theme wahi
 1. `npm install` apne aap Vercel par chalega (naya package: `leaflet`, map ke liye).
 2. Supabase > SQL Editor me `sql/round6_vehicle_types.sql` chalayein (Step 1 ka select pehle dekh lein). Isse Hatchback, Sedan, Ertiga, SUV, Innova, Innova Crysta, Force Traveller, Bus gaadi types me aa jayenge (jo pehle se hain wo dobara nahi judte).
 3. Map free OpenStreetMap + OSRM se chalta hai (koi key nahi). Yeh halke use ke liye theek hai. Zyada users hone par `lib/maps.js` me paid map service lagani chahiye.
+
+## TaxiConnect security and stability update
+
+- `lib/hooks.js` uses one shared Supabase auth-state listener for the app instead of one listener per component.
+- Async booking, rating, commission, invoice and document actions now clear their busy state after errors as well as successful requests.
+- Razorpay checkout verification checks the server-side payment record and asks Razorpay for the payment's captured status, order, INR currency and exact amount before subscription activation.
+- The webhook accepts signed `payment.captured` events and checks the stored order amount/currency before activation.
+- OCR validates the encoded file size and base64 payload and has an upstream timeout. A durable shared rate limiter is still required before public OCR traffic.
+- Basic browser security headers and route error boundaries are included.
+- `sql/00_read_only_security_audit.sql` is a read-only report. Run it first and save all six result sets. It does not change your database.
+- `sql/round12_rpc_privileges.sql` narrows direct execution of the app's security-definer RPCs. Run only after reviewing the read-only audit and after the earlier round migrations.
+- The ZIP still does not include the original full database bootstrap schema. RLS, all tables, views, Storage policies and grants cannot be certified until the actual Supabase audit results are reviewed.
+
+**Supabase SQL order:** first run the read-only `sql/00_read_only_security_audit.sql` and save results. For a fresh/previously migrated project, use the original project setup SQL first (not included in this ZIP), then `round6_vehicle_types.sql`, `round6b_market_notifications_documents.sql`, `round7_completion_and_speed.sql`, `round8_edit_booking.sql`, `round9_all_roles_chat.sql`, `round10_route_km.sql` (or `round11_route_km.sql`, not both; they are duplicates), and finally `round12_rpc_privileges.sql`. Do not run incremental migrations on an unknown schema without a database backup and review.
 
 ## Step 1: Zip kholo
 Zip ko extract karo. Andar `package.json`, `app`, `components`, `lib` jaisi files dikhengi.

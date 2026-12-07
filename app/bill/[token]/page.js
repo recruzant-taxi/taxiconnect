@@ -17,10 +17,17 @@ export default function PublicBillPage() {
 
   useEffect(() => {
     if (!token) return;
+    let active = true;
     supabase.rpc('get_public_invoice', { p_token: token }).then(({ data, error: err }) => {
+      if (!active) return;
       if (err) setError(err.message);
       setInv(data || null);
+    }).catch((err) => {
+      if (!active) return;
+      setError(err?.message || tx("Could not load this invoice."));
+      setInv(null);
     });
+    return () => { active = false; };
   }, [token]);
 
   async function download() {
@@ -32,8 +39,9 @@ export default function PublicBillPage() {
       downloadBytes(bytes, pdfFileName(inv));
     } catch (e) {
       setError(e.message || tx("Could not create the PDF."));
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
   }
 
   if (inv === undefined) return <p className="py-10 text-center text-slate-500">{tx("Loading...")}</p>;

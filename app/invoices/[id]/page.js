@@ -82,15 +82,25 @@ export default function InvoiceDetailPage() {
     if (Number.isNaN(n) || n < 0) return setMsg({ type: 'err', text: tx("Enter a valid amount.") });
     if (n > Number(inv.grand_total)) return setMsg({ type: 'err', text: tx("Amount cannot be more than the invoice total.") });
     setBusy('pay');
-    await updateInvoice({ amount_paid: n }, 'Payment updated.');
-    setBusy('');
+    try {
+      await updateInvoice({ amount_paid: n }, 'Payment updated.');
+    } catch (error) {
+      setMsg({ type: 'err', text: error?.message || tx("Could not update payment.") });
+    } finally {
+      setBusy('');
+    }
   }
 
   async function cancelInvoice() {
     if (!window.confirm(tx("Cancel this invoice? It will stay in your records marked as CANCELLED."))) return;
     setBusy('cancel');
-    await updateInvoice({ status: 'cancelled' }, 'Invoice cancelled.');
-    setBusy('');
+    try {
+      await updateInvoice({ status: 'cancelled' }, 'Invoice cancelled.');
+    } catch (error) {
+      setMsg({ type: 'err', text: error?.message || tx("Could not cancel invoice.") });
+    } finally {
+      setBusy('');
+    }
   }
 
   async function copyLink() {
@@ -128,17 +138,26 @@ export default function InvoiceDetailPage() {
       setFileKey((k) => k + 1);
     } catch (e) {
       setMsg({ type: 'err', text: e.message || tx("Upload failed.") });
+    } finally {
+      setBusy('');
     }
-    setBusy('');
   }
 
   async function removeDocument(att) {
     if (!window.confirm(tx("Remove \"{0}\"?", [att.label]))) return;
     setBusy('remove');
-    const next = attachments.filter((a) => a.path !== att.path);
-    const ok = await updateInvoice({ attachments: next }, 'Document removed.');
-    if (ok) await supabase.storage.from('invoice-docs').remove([att.path]);
-    setBusy('');
+    try {
+      const next = attachments.filter((a) => a.path !== att.path);
+      const ok = await updateInvoice({ attachments: next }, 'Document removed.');
+      if (ok) {
+        const { error } = await supabase.storage.from('invoice-docs').remove([att.path]);
+        if (error) setMsg({ type: 'err', text: error.message });
+      }
+    } catch (error) {
+      setMsg({ type: 'err', text: error?.message || tx("Could not remove document.") });
+    } finally {
+      setBusy('');
+    }
   }
 
   async function moveDocument(index, dir) {
@@ -146,7 +165,11 @@ export default function InvoiceDetailPage() {
     if (j < 0 || j >= attachments.length) return;
     const next = [...attachments];
     [next[index], next[j]] = [next[j], next[index]];
-    await updateInvoice({ attachments: next });
+    try {
+      await updateInvoice({ attachments: next });
+    } catch (error) {
+      setMsg({ type: 'err', text: error?.message || tx("Could not reorder documents.") });
+    }
   }
 
   async function buildPdf() {
@@ -170,8 +193,9 @@ export default function InvoiceDetailPage() {
       downloadBytes(bytes, name);
     } catch (e) {
       setMsg({ type: 'err', text: e.message || tx("Could not create the PDF.") });
+    } finally {
+      setBusy('');
     }
-    setBusy('');
   }
 
   async function shareMergedPdf() {
@@ -183,8 +207,9 @@ export default function InvoiceDetailPage() {
       if (result === 'downloaded') setMsg({ type: 'ok', text: tx("PDF downloaded. You can attach it in WhatsApp or email.") });
     } catch (e) {
       setMsg({ type: 'err', text: e.message || tx("Could not create the PDF.") });
+    } finally {
+      setBusy('');
     }
-    setBusy('');
   }
 
   const waText = `${kindName} ${inv.invoice_no} from ${inv.seller?.business_name || ''}\nAmount: Rs. ${formatINR(inv.grand_total)}\nView / download: ${shareUrl}`;
