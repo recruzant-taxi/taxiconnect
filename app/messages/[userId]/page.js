@@ -29,6 +29,7 @@ export default function ChatThreadPage() {
   const [mine, setMine] = useState(undefined); // meri open bookings (share ke liye)
   const bottomRef = useRef(null);
   const autoShared = useRef(false);
+  const loadingRef = useRef(false);
 
   const valid = typeof userId === 'string' && UUID_RE.test(userId);
 
@@ -78,7 +79,8 @@ export default function ChatThreadPage() {
   }, [session, ctx]);
 
   const load = useCallback(async () => {
-    if (!session || !valid || !ctx) return;
+    if (!session || !valid || !ctx || loadingRef.current) return;
+    loadingRef.current = true;
     const me = session.user.id;
     let q = supabase
       .from('messages')
@@ -87,23 +89,56 @@ export default function ChatThreadPage() {
     if (ctx.booking) q = q.eq('booking_id', ctx.booking);
     else if (ctx.availability) q = q.eq('availability_id', ctx.availability);
     else q = q.is('booking_id', null).is('availability_id', null);
-    const { data, error: err } = await q.order('created_at', { ascending: true }).limit(300);
-    if (err) {
-      setError(err.message);
-      setMsgs([]);
-      return;
-    }
-    setMsgs(data || []);
-    const unread = (data || []).filter((m) => m.receiver_id === me && !m.read_at).map((m) => m.id);
-    if (unread.length) {
-      await supabase.from('messages').update({ read_at: new Date().toISOString() }).in('id', unread);
+    try {
+      const { data, error: err } = await q.order('created_at', { ascending: true }).limit(100);
+      if (err) {
+        setError(err.message);
+        setMsgs((current) => current === undefined ? [] : current);
+        return;
+      }
+      setError('');
+      setMsgs(data || []);
+      const unread = (data || []).filter((m) => m.receiver_id === me && !m.read_at).map((m) => m.id);
+      if (unread.length) {
+        await supabase.from('messages').update({ read_at: new Date().toISOString() }).in('id', unread);
+      }
+    } catch (err) {
+      setError(err?.message || 'Chat load nahi ho paayi. Dobara koshish karein.');
+      setMsgs((current) => current === undefined ? [] : current);
+    } finally {
+      loadingRef.current = false;
     }
   }, [session, userId, valid, ctx]);
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 5000);
-    return () => clearInterval(t);
+    // 5-second full-table polling caused unnecessary requests and UI jank.
+    // Refresh less often and only while the chat tab is visible.
+    const channel = supabase
+      .channel(`chat-${session.user.id}-${userId}-${ctx.booking || ctx.availability || 'direct'}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, (payload) => {
+        const row = payload.new || payload.old;
+        if (!row) return;
+        const isPair = (row.sender_id === session.user.id && row.receiver_id === userId)
+          || (row.sender_id === userId && row.receiver_id === session.user.id);
+        const isThread = ctx.booking ? row.booking_id === ctx.booking
+          : ctx.availability ? row.availability_id === ctx.availability
+          : !row.booking_id && !row.availability_id;
+        if (isPair && isThread) load();
+      })
+      .subscribe();
+    // Realtime handles normal refreshes; this low-frequency fallback recovers
+    // after a dropped websocket without hammering Supabase every few seconds.
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') load();
+    }, 45000);
+    const onVisible = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      supabase.removeChannel(channel);
+    };
   }, [load]);
 
   const count = msgs ? msgs.length : 0;
@@ -142,16 +177,23 @@ export default function ChatThreadPage() {
   const me = session.user.id;
 
   async function insertMessage(row) {
+    if (sending) return false;
     setSending(true);
     setError('');
-    const { error: err } = await supabase.from('messages').insert({ sender_id: me, receiver_id: userId, ...row });
-    setSending(false);
-    if (err) {
-      setError(err.message);
+    try {
+      const { error: err } = await supabase.from('messages').insert({ sender_id: me, receiver_id: userId, ...row });
+      if (err) {
+        setError(err.message);
+        return false;
+      }
+      await load();
+      return true;
+    } catch (err) {
+      setError(err?.message || 'Message nahi bheja ja saka. Dobara koshish karein.');
       return false;
+    } finally {
+      setSending(false);
     }
-    await load();
-    return true;
   }
 
   async function send(e) {
