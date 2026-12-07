@@ -170,28 +170,37 @@ export default function BookingDetailPage() {
   async function run(key, fn, okText) {
     setBusy(key);
     setMsg(null);
-    const { error } = await fn();
-    setBusy('');
-    if (error) {
-      setMsg({ type: 'err', text: error.message });
-      return;
+    try {
+      const { error } = await fn();
+      if (error) {
+        setMsg({ type: 'err', text: error.message || tx("Action failed. Please try again.") });
+        return;
+      }
+      if (okText) setMsg({ type: 'ok', text: okText });
+      await load();
+    } catch (error) {
+      setMsg({ type: 'err', text: error?.message || tx("Network error. Please try again.") });
+    } finally {
+      setBusy('');
     }
-    if (okText) setMsg({ type: 'ok', text: okText });
-    await load();
   }
 
   async function showPhone() {
     setMsg(null);
-    const { data, error } = await supabase.rpc('get_counterparty_phone', { p_booking: id });
-    if (error) {
-      setMsg({ type: 'err', text: error.message });
-      return;
+    try {
+      const { data, error } = await supabase.rpc('get_counterparty_phone', { p_booking: id });
+      if (error) {
+        setMsg({ type: 'err', text: error.message });
+        return;
+      }
+      if (!data) {
+        setMsg({ type: 'err', text: tx("Phone number is not available for this booking.") });
+        return;
+      }
+      setPhone(data);
+    } catch (error) {
+      setMsg({ type: 'err', text: error?.message || tx("Network error. Please try again.") });
     }
-    if (!data) {
-      setMsg({ type: 'err', text: tx("Phone number is not available for this booking.") });
-      return;
-    }
-    setPhone(data);
   }
 
   const sendRequest = () =>
@@ -216,16 +225,25 @@ export default function BookingDetailPage() {
     if (confirmText && !window.confirm(confirmText)) return;
     setBusy('status');
     setMsg(null);
-    const pos = iAmAssignedDriver ? await getPositionOnce() : null;
-    const { data, error } = await supabase.rpc(rpcName, { p_booking: id, p_lat: pos ? pos.lat : null, p_lon: pos ? pos.lon : null });
-    setBusy('');
-    if (error) {
-      setMsg({ type: 'err', text: error.message });
-      return;
+    try {
+      const pos = iAmAssignedDriver ? await getPositionOnce(8000) : null;
+      const { data, error } = await supabase.rpc(rpcName, {
+        p_booking: id,
+        p_lat: pos ? pos.lat : null,
+        p_lon: pos ? pos.lon : null,
+      });
+      if (error) {
+        setMsg({ type: 'err', text: error.message });
+        return;
+      }
+      setNearDrop(false);
+      setMsg({ type: 'ok', text: data && data.hold ? okAgent : okDriver });
+      await load();
+    } catch (error) {
+      setMsg({ type: 'err', text: error?.message || tx("Network error. Please try again.") });
+    } finally {
+      setBusy('');
     }
-    setNearDrop(false);
-    setMsg({ type: 'ok', text: data && data.hold ? okAgent : okDriver });
-    await load();
   }
   const completeTrip = () =>
     finishTrip(

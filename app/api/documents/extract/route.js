@@ -18,11 +18,28 @@ export async function POST(request) {
     return NextResponse.json({ error: 'Auto-detect abhi chalu nahi hai. Dates khud bharein.' }, { status: 503 });
   }
 
-  const body = await request.json().catch(() => null);
+  const contentLength = Number(request.headers.get('content-length') || 0);
+  if (contentLength > 4_500_000) {
+    return NextResponse.json({ error: 'File badi hai (3 MB se chhoti rakhein). Dates khud bharein.' }, { status: 413 });
+  }
+  const rawBody = await request.text();
+  if (rawBody.length > 4_500_000) {
+    return NextResponse.json({ error: 'File badi hai (3 MB se chhoti rakhein). Dates khud bharein.' }, { status: 413 });
+  }
+  let body;
+  try { body = JSON.parse(rawBody); } catch { body = null; }
   if (!body || !DOC_TYPES[body.doc_type] || !ALLOWED.includes(body.media_type) || typeof body.data !== 'string') {
     return NextResponse.json({ error: 'File sahi nahi hai.' }, { status: 400 });
   }
-  if (body.data.length > 4_200_000) {
+  if (
+    body.data.length > 4_200_000 ||
+    body.data.length % 4 !== 0 ||
+    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(body.data)
+  ) {
+    return NextResponse.json({ error: 'File data sahi nahi hai.' }, { status: 400 });
+  }
+  const decodedBytes = Buffer.from(body.data, 'base64');
+  if (!decodedBytes.length || decodedBytes.length > 3 * 1024 * 1024) {
     return NextResponse.json({ error: 'File badi hai (3 MB se chhoti rakhein). Dates khud bharein.' }, { status: 413 });
   }
 
@@ -54,9 +71,10 @@ export async function POST(request) {
         max_tokens: 300,
         messages: [{ role: 'user', content: [block, { type: 'text', text: prompt }] }],
       }),
+      signal: AbortSignal.timeout(20000),
     });
   } catch {
-    return NextResponse.json({ error: 'Auto-detect nahi ho paaya. Dates khud bharein.' }, { status: 502 });
+    return NextResponse.json({ error: 'Auto-detect nahi ho paaya ya request timeout ho gayi. Dates khud bharein.' }, { status: 502 });
   }
   if (!res.ok) {
     return NextResponse.json({ error: 'Auto-detect nahi ho paaya. Dates khud bharein.' }, { status: 502 });
