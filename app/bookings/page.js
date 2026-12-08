@@ -12,6 +12,7 @@ import BookingActions from '@/components/BookingActions';
 import MarketTabs from '@/components/MarketTabs';
 import MarketHeader from '@/components/MarketHeader';
 import ShortcutTiles from '@/components/ShortcutTiles';
+import ActivityStrip from '@/components/ActivityStrip';
 import CardSkeleton from '@/components/Skeleton';
 import { useT } from '@/lib/i18n/provider';
 
@@ -106,6 +107,7 @@ export default function BookingsMarketPage() {
     <div className="space-y-4">
       <MarketHeader loc={loc} onRefreshLocation={refresh} />
       <MarketTabs active="bookings" />
+      <ActivityStrip />
       <ShortcutTiles />
 
       <input
@@ -132,7 +134,7 @@ export default function BookingsMarketPage() {
           booking={x}
           typeName={typeName(x.vehicle_type_id)}
           distance={d}
-          actions={<BookingActions booking={x} me={me} canAccept={profile?.role !== 'admin'} />}
+          actions={<BookingActions booking={x} me={me} />}
           footer={x.agent_id === me ? tx('Aapki booking') : myRequests.includes(x.id) ? tx('Aapne accept kar rakhi hai') : ''}
         />
       ))}

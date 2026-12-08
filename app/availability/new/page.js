@@ -8,7 +8,6 @@ import { useSession, useProfile } from '@/lib/hooks';
 import { VEHICLE_ROLES } from '@/lib/labels';
 import { toLocalInputValue } from '@/lib/format';
 import { geocode } from '@/lib/maps';
-import PlaceInput from '@/components/PlaceInput';
 import { useT } from '@/lib/i18n/provider';
 
 export default function NewAvailabilityPage() {
@@ -19,7 +18,6 @@ export default function NewAvailabilityPage() {
 
   const [vehicles, setVehicles] = useState(undefined);
   const [types, setTypes] = useState([]);
-  const [fromPick, setFromPick] = useState(null); // PlaceInput se chuni hui jagah {lat, lon}
   const [form, setForm] = useState({
     vehicle_id: '',
     from_city: '',
@@ -103,9 +101,9 @@ export default function NewAvailabilityPage() {
     }
 
     setSaving(true);
-    let at = fromPick && fromPick.lat != null ? { lat: fromPick.lat, lon: fromPick.lon } : null; // chuni hui jagah (Ola)
+    let at = null;
     try {
-      if (!at) at = await Promise.race([geocode(`${form.from_city.trim()}, India`), new Promise((resolve) => setTimeout(() => resolve(null), 3500))]);
+      at = await Promise.race([geocode(`${form.from_city.trim()}, India`), new Promise((resolve) => setTimeout(() => resolve(null), 3500))]);
     } catch {
       at = null; // location na mile to bhi post ho jayegi
     }
@@ -155,15 +153,11 @@ export default function NewAvailabilityPage() {
 
         <div>
           <label className="label" htmlFor="from_city">{tx("Gaadi abhi kahan khadi hai?")}</label>
-          <PlaceInput
+          <input
             id="from_city"
+            className="input"
             value={form.from_city}
-            onChange={(v) => {
-              setField('from_city', v);
-              setFromPick(null);
-            }}
-            onPick={setFromPick}
-            picked={Boolean(fromPick && fromPick.lat != null)}
+            onChange={(e) => setField('from_city', e.target.value)}
             placeholder={tx("jaise Delhi")}
             required
           />
@@ -171,11 +165,11 @@ export default function NewAvailabilityPage() {
 
         <div>
           <label className="label" htmlFor="to_city">{tx("Kahan jaana hai? (optional)")}</label>
-          <PlaceInput
+          <input
             id="to_city"
+            className="input"
             value={form.to_city}
-            onChange={(v) => setField('to_city', v)}
-            onPick={() => {}}
+            onChange={(e) => setField('to_city', e.target.value)}
             placeholder={tx("jaise Haridwar. Khali chhodo to kahin bhi")}
           />
         </div>

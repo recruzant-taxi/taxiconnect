@@ -7,8 +7,6 @@ import { supabase } from '@/lib/supabase';
 import { useSession, useProfile } from '@/lib/hooks';
 import { FEATURE_OPTIONS, UUID_RE } from '@/lib/labels';
 import { geocode } from '@/lib/maps';
-import { getOlaRoute } from '@/lib/olaRoute';
-import PlaceInput from '@/components/PlaceInput';
 import { formatMoney, toLocalInputValue } from '@/lib/format';
 import { useT } from '@/lib/i18n/provider';
 
@@ -21,8 +19,6 @@ export default function NewBookingPage() {
   const [types, setTypes] = useState([]);
   const [maxPct, setMaxPct] = useState(20);
   const [payout, setPayout] = useState(undefined);
-  const [fromPick, setFromPick] = useState(null); // PlaceInput se chuni hui jagah {lat, lon}
-  const [toPick, setToPick] = useState(null);
   const [offer, setOffer] = useState(null); // { id, name } khali gaadi wale driver ko seedha offer
   const [form, setForm] = useState({
     vehicle_type_id: '',
@@ -136,40 +132,26 @@ export default function NewBookingPage() {
 
     setSaving(true);
 
-    // Location Ola Maps se: chuni hui jagah ke coordinates, warna naam se Ola dhundhta hai. Isi se km bhi nikalta hai.
-    // Kuch na mile to bhi booking post hogi.
+    // Shehron ki location save karte hain, taaki Market me nearby sort ho sake (na mile to bhi booking post hogi)
     let coords = {};
-    let routeInfo = {};
     try {
-      const r = await Promise.race([
-        getOlaRoute({
-          from: form.from_city.trim(),
-          to: form.to_city.trim(),
-          pickupAddress: form.pickup_address.trim(),
-          fromCoord: fromPick,
-          toCoord: toPick,
-        }),
-        new Promise((resolve) => setTimeout(() => resolve(null), 7000)),
-      ]);
-      if (r && !r.error) {
-        coords = { from_lat: r.start.lat, from_lon: r.start.lon, to_lat: r.end.lat, to_lon: r.end.lon };
-        routeInfo = { route_km: Math.round(r.km * 10) / 10, route_minutes: r.minutes != null ? Math.round(r.minutes) : null };
-      }
+      const slow = (p) => Promise.race([p, new Promise((resolve) => setTimeout(() => resolve(null), 3500))]);
+      const [a, b] = await slow(
+        Promise.all([geocode(`${form.from_city.trim()}, India`), geocode(`${form.to_city.trim()}, India`)])
+      ) || [null, null];
+      coords = {
+        from_lat: a ? a.lat : null,
+        from_lon: a ? a.lon : null,
+        to_lat: b ? b.lat : null,
+        to_lon: b ? b.lon : null,
+      };
     } catch {
       coords = {};
     }
-    if (coords.from_lat === undefined) {
-      // Ola na chale to purane tarike se (naam se) location
-      try {
-        const slow = (pr) => Promise.race([pr, new Promise((resolve) => setTimeout(() => resolve(null), 3500))]);
-        const [a, b] = (await slow(Promise.all([geocode(`${form.from_city.trim()}, India`), geocode(`${form.to_city.trim()}, India`)]))) || [null, null];
-        coords = { from_lat: a ? a.lat : null, from_lon: a ? a.lon : null, to_lat: b ? b.lat : null, to_lon: b ? b.lon : null };
-      } catch {
-        coords = {};
-      }
-    }
 
-    const payload = {
+    const { data, error: err } = await supabase
+      .from('bookings')
+      .insert({
         ...coords,
         trip_type: form.trip_type,
         agent_id: session.user.id,
@@ -184,11 +166,9 @@ export default function NewBookingPage() {
         commission: comm,
         note: form.note.trim() || null,
         offered_to: offer?.id || null,
-      };
-    const insert = (extra) => supabase.from('bookings').insert({ ...payload, ...extra }).select('id').single();
-    let { data, error: err } = await insert(routeInfo);
-    // route_km column abhi database me nahi hai (SQL chalana baaki) to km ke bina post ho jaye
-    if (err && /route_(km|minutes)/.test(err.message || '')) ({ data, error: err } = await insert({}));
+      })
+      .select('id')
+      .single();
 
     if (err) {
       setSaving(false);
@@ -285,11 +265,11 @@ export default function NewBookingPage() {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="label" htmlFor="from">{tx("Kahan se")}</label>
-            <PlaceInput id="from" value={form.from_city} onChange={(v) => { setField('from_city', v); setFromPick(null); }} onPick={setFromPick} picked={Boolean(fromPick && fromPick.lat != null)} placeholder={tx("Delhi")} required />
+            <input id="from" className="input" value={form.from_city} onChange={(e) => setField('from_city', e.target.value)} placeholder={tx("Delhi")} required />
           </div>
           <div>
             <label className="label" htmlFor="to">{tx("Kahan tak")}</label>
-            <PlaceInput id="to" value={form.to_city} onChange={(v) => { setField('to_city', v); setToPick(null); }} onPick={setToPick} picked={Boolean(toPick && toPick.lat != null)} placeholder={tx("Haridwar")} required />
+            <input id="to" className="input" value={form.to_city} onChange={(e) => setField('to_city', e.target.value)} placeholder={tx("Haridwar")} required />
           </div>
         </div>
 

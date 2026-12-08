@@ -20,7 +20,7 @@ function blobToBase64(blob) {
   return new Promise((resolve, reject) => {
     const r = new FileReader();
     r.onload = () => resolve(String(r.result).split(',')[1]);
-    r.onerror = () => reject(new Error('Could not read the file.'));
+    r.onerror = () => reject(new Error('File padh nahi paaye.'));
     r.readAsDataURL(blob);
   });
 }

@@ -53,18 +53,14 @@ export default function LoginPage() {
         const { data, error: err } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: {
-            data: { role, full_name: fullName.trim(), language: lang },
-            // Supabase email confirmation/magic link must return to this app, never the Vercel dashboard.
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=/profile`,
-          },
+          options: { data: { role, full_name: fullName.trim(), language: lang } },
         });
         if (err) throw err;
 
         if (data.session) {
           router.replace('/profile');
         } else {
-          setInfo(tx('Account ban gaya! Email mein aaye link par click karein. Verification ke baad TaxiConnect khul jayega.'));
+          setInfo(tx('Account ban gaya! Apni email me aaya link kholkar confirm karein, phir login karein.'));
         }
       } else {
         const { error: err } = await supabase.auth.signInWithPassword({

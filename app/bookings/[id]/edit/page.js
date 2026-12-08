@@ -7,8 +7,6 @@ import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/hooks';
 import { FEATURE_OPTIONS, UUID_RE } from '@/lib/labels';
 import { geocode } from '@/lib/maps';
-import { getOlaRoute, validCoord } from '@/lib/olaRoute';
-import PlaceInput from '@/components/PlaceInput';
 import { formatMoney, toLocalInputValue } from '@/lib/format';
 import CardSkeleton from '@/components/Skeleton';
 import { useT } from '@/lib/i18n/provider';
@@ -26,8 +24,6 @@ export default function EditBookingPage() {
   const [original, setOriginal] = useState(undefined); // booking jaisi ab hai
   const [requestCount, setRequestCount] = useState(0);
   const [form, setForm] = useState(null);
-  const [fromPick, setFromPick] = useState(null); // PlaceInput se nayi chuni hui jagah
-  const [toPick, setToPick] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -130,45 +126,20 @@ export default function EditBookingPage() {
 
     setSaving(true);
 
-    // Jagah ya pickup address badla ho to Ola se nayi location aur km nikalte hain (na mile to purani rehti hai)
+    // Shehar badla ho to hi nayi location nikalte hain (na mile to purani rehti hai)
     const coords = {};
-    let routeInfo = null;
-    const fromChanged = form.from_city.trim().toLowerCase() !== (original.from_city || '').toLowerCase();
-    const toChanged = form.to_city.trim().toLowerCase() !== (original.to_city || '').toLowerCase();
-    const addrChanged = form.pickup_address.trim() !== (original.pickup_address || '').trim();
-    const routeChanged = fromChanged || toChanged || addrChanged;
-    if (routeChanged) {
-      try {
-        const oldFrom = { lat: original.from_lat, lon: original.from_lon };
-        const oldTo = { lat: original.to_lat, lon: original.to_lon };
-        const r = await Promise.race([
-          getOlaRoute({
-            from: form.from_city.trim(),
-            to: form.to_city.trim(),
-            pickupAddress: form.pickup_address.trim(),
-            fromCoord: fromPick || (!fromChanged && validCoord(oldFrom) ? oldFrom : null),
-            toCoord: toPick || (!toChanged && validCoord(oldTo) ? oldTo : null),
-          }),
-          new Promise((resolve) => setTimeout(() => resolve(null), 7000)),
-        ]);
-        if (r && !r.error) {
-          Object.assign(coords, { from_lat: r.start.lat, from_lon: r.start.lon, to_lat: r.end.lat, to_lon: r.end.lon });
-          routeInfo = { km: r.km, minutes: r.minutes != null ? Math.round(r.minutes) : null };
-        } else {
-          // Ola na chale to purane tarike se (naam se)
-          const slow = (pr) => Promise.race([pr, new Promise((resolve) => setTimeout(() => resolve(null), 3500))]);
-          if (fromChanged) {
-            const a2 = await slow(geocode(`${form.from_city.trim()}, India`));
-            if (a2) Object.assign(coords, { from_lat: a2.lat, from_lon: a2.lon });
-          }
-          if (toChanged) {
-            const b2 = await slow(geocode(`${form.to_city.trim()}, India`));
-            if (b2) Object.assign(coords, { to_lat: b2.lat, to_lon: b2.lon });
-          }
-        }
-      } catch {
-        // location na mile to bhi badlav save hoga
+    try {
+      const slow = (p) => Promise.race([p, new Promise((resolve) => setTimeout(() => resolve(null), 3500))]);
+      if (form.from_city.trim().toLowerCase() !== (original.from_city || '').toLowerCase()) {
+        const a = await slow(geocode(`${form.from_city.trim()}, India`));
+        if (a) Object.assign(coords, { from_lat: a.lat, from_lon: a.lon });
       }
+      if (form.to_city.trim().toLowerCase() !== (original.to_city || '').toLowerCase()) {
+        const b = await slow(geocode(`${form.to_city.trim()}, India`));
+        if (b) Object.assign(coords, { to_lat: b.lat, to_lon: b.lon });
+      }
+    } catch {
+      // location na mile to bhi badlav save hoga
     }
 
     const { error: err } = await supabase.rpc('edit_booking', {
@@ -190,19 +161,8 @@ export default function EditBookingPage() {
         customer_phone: form.customer_phone ? `91${form.customer_phone}` : '',
       },
     });
-    if (err) {
-      setSaving(false);
-      return setError(err.message);
-    }
-    if (routeChanged) {
-      // Naya km save (na mile to purana km hat jata hai, taaki galat km na dikhe). SQL abhi na chala ho to chupchap ignore.
-      try {
-        await supabase.rpc('save_route_info', { p_booking: id, p_km: routeInfo ? routeInfo.km : null, p_minutes: routeInfo ? routeInfo.minutes : null });
-      } catch {
-        // km save na ho to bhi badlav ho chuka hai
-      }
-    }
     setSaving(false);
+    if (err) return setError(err.message);
     router.push(`/bookings/${id}`);
   }
 
@@ -278,11 +238,11 @@ export default function EditBookingPage() {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="label" htmlFor="from">{tx("Kahan se")}</label>
-            <PlaceInput id="from" value={form.from_city} onChange={(v) => { setField('from_city', v); setFromPick(null); }} onPick={setFromPick} picked={Boolean(fromPick && fromPick.lat != null)} placeholder={tx("Delhi")} required />
+            <input id="from" className="input" value={form.from_city} onChange={(e) => setField('from_city', e.target.value)} placeholder={tx("Delhi")} required />
           </div>
           <div>
             <label className="label" htmlFor="to">{tx("Kahan tak")}</label>
-            <PlaceInput id="to" value={form.to_city} onChange={(v) => { setField('to_city', v); setToPick(null); }} onPick={setToPick} picked={Boolean(toPick && toPick.lat != null)} placeholder={tx("Haridwar")} required />
+            <input id="to" className="input" value={form.to_city} onChange={(e) => setField('to_city', e.target.value)} placeholder={tx("Haridwar")} required />
           </div>
         </div>
 

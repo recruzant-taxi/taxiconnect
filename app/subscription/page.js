@@ -86,7 +86,7 @@ export default function SubscriptionPage() {
         headers: { Authorization: `Bearer ${token}` },
       });
       const order = await res.json();
-      if (!res.ok) throw new Error(order.error || 'Could not start the payment.');
+      if (!res.ok) throw new Error(order.error || tx("Could not start the payment."));
 
       await loadRazorpayScript();
       const rzp = new window.Razorpay({
@@ -106,11 +106,11 @@ export default function SubscriptionPage() {
               body: JSON.stringify(resp),
             });
             const out = await verify.json();
-            if (!verify.ok) throw new Error(out.error || 'Verification failed.');
+            if (!verify.ok) throw new Error(out.error || tx("Verification failed."));
             setMsg({ type: 'ok', text: tx("Payment successful. Your plan is active.") });
             await load();
           } catch (e) {
-            setMsg({ type: 'err', text: `${tx(e.message)} ${tx("If money was deducted, it will be activated automatically within a few minutes, or contact support.")}` });
+            setMsg({ type: 'err', text: tx("{0} If money was deducted, it will be activated automatically within a few minutes, or contact support.", [e.message]) });
           }
           setBusy(false);
         },
@@ -122,7 +122,7 @@ export default function SubscriptionPage() {
       });
       rzp.open();
     } catch (e) {
-      setMsg({ type: 'err', text: tx(e.message) });
+      setMsg({ type: 'err', text: e.message });
       setBusy(false);
     }
   }
@@ -135,13 +135,13 @@ export default function SubscriptionPage() {
         {onPaid ? (
           <>
             <p className="text-lg font-bold text-green-700">{tx("Monthly plan active")}</p>
-            <p className="text-slate-600">{tx("Valid until {0} ({1} days left). Unlimited rides.", [formatDateTime(sub.current_period_end), daysLeft(sub.current_period_end)])}</p>
+            <p className="text-slate-600">{tx("Valid until")}{" "}{formatDateTime(sub.current_period_end)} ({daysLeft(sub.current_period_end)} {" "}{tx("days left). Unlimited rides.")}</p>
           </>
         ) : onTrial ? (
           <>
             <p className="text-lg font-bold text-brand">{tx("Free trial")}</p>
             <p className="text-slate-600">
-              {tx("{0} days left. Rides this month: {1} of {2}.", [daysLeft(sub.trial_end), ridesUsed, trial?.rides_per_month ?? 5])}
+              {daysLeft(sub.trial_end)} {" "}{tx("days left. Rides this month:")}{" "}<b>{ridesUsed}</b> {" "}{tx("of")}{" "}{trial?.rides_per_month ?? 5}.
             </p>
           </>
         ) : kycOk ? (
@@ -168,13 +168,12 @@ export default function SubscriptionPage() {
           </button>
           {!kycOk && <p className="text-xs text-amber-700">{tx("Complete KYC first. Payment opens after verification.")}</p>}
           <p className="text-xs text-slate-500">
-            {tx("Pay by UPI, card or net banking. Paying early never wastes your free days: they are kept and your paid month starts after them.")}
-          </p>
+            {tx("Pay by UPI, card or net banking. Paying early never wastes your free days: they are kept and your paid month starts after them.")}</p>
         </div>
       )}
 
       {msg && (
-        <p className={`rounded-lg px-3 py-2 text-sm ${msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>{msg.text}</p>
+        <p className={`rounded-lg px-3 py-2 text-sm ${msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>{tx(msg.text)}</p>
       )}
 
       {data.payments.length > 0 && (

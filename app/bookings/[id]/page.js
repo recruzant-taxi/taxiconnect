@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -13,6 +13,7 @@ import RouteMapCard from '@/components/RouteMapCard';
 import { distanceKm, getPositionOnce } from '@/lib/location';
 import { getPrimed } from '@/lib/bookingCache';
 import BookingPreview from '@/components/BookingPreview';
+import PaymentPanel from '@/components/PaymentPanel';
 import { useT } from '@/lib/i18n/provider';
 
 function Person({ p, fallback }) {
@@ -42,7 +43,6 @@ export default function BookingDetailPage() {
   const [reqMessage, setReqMessage] = useState('');
   const [phone, setPhone] = useState(null);
   const [nearDrop, setNearDrop] = useState(false);
-  const actionLock = useRef(false);
 
   useEffect(() => {
     if (session === null) router.replace('/login');
@@ -169,42 +169,30 @@ export default function BookingDetailPage() {
   const assignedDriver = booking.assigned_driver_id ? drivers[booking.assigned_driver_id] : null;
 
   async function run(key, fn, okText) {
-    if (actionLock.current) return;
-    actionLock.current = true;
     setBusy(key);
     setMsg(null);
-    try {
-      const { error } = await fn();
-      if (error) {
-        setMsg({ type: 'err', text: error.message || tx("Action failed. Please try again.") });
-        return;
-      }
-      if (okText) setMsg({ type: 'ok', text: okText });
-      await load();
-    } catch (error) {
-      setMsg({ type: 'err', text: error?.message || tx("Network error. Please try again.") });
-    } finally {
-      actionLock.current = false;
-      setBusy('');
+    const { error } = await fn();
+    setBusy('');
+    if (error) {
+      setMsg({ type: 'err', text: error.message });
+      return;
     }
+    if (okText) setMsg({ type: 'ok', text: okText });
+    await load();
   }
 
   async function showPhone() {
     setMsg(null);
-    try {
-      const { data, error } = await supabase.rpc('get_counterparty_phone', { p_booking: id });
-      if (error) {
-        setMsg({ type: 'err', text: error.message });
-        return;
-      }
-      if (!data) {
-        setMsg({ type: 'err', text: tx("Phone number is not available for this booking.") });
-        return;
-      }
-      setPhone(data);
-    } catch (error) {
-      setMsg({ type: 'err', text: error?.message || tx("Network error. Please try again.") });
+    const { data, error } = await supabase.rpc('get_counterparty_phone', { p_booking: id });
+    if (error) {
+      setMsg({ type: 'err', text: error.message });
+      return;
     }
+    if (!data) {
+      setMsg({ type: 'err', text: tx("Phone number is not available for this booking.") });
+      return;
+    }
+    setPhone(data);
   }
 
   const sendRequest = () =>
@@ -223,34 +211,40 @@ export default function BookingDetailPage() {
     run('withdraw', () => supabase.from('booking_requests').delete().eq('id', requestId), tx("Request wapas le li."));
   const assign = (requestId) => {
     if (!window.confirm(tx("Is driver ko booking assign karni hai?"))) return Promise.resolve();
-    return run('assign', () => supabase.rpc('assign_booking', { p_request_id: requestId }), tx("Booking assign ho gayi."));
+    return run(
+      'assign',
+      async () => {
+        const res = await supabase.rpc('assign_booking', { p_request_id: requestId });
+        if (!res.error) await supabase.rpc('share_customer_details', { p_booking: id });
+        return res;
+      },
+      tx("Booking assign ho gayi. Customer ki details driver ko chat me bhej di gayi.")
+    );
+  };
+  // Agent cancel: payment hua ho to driver ko wapas (refund)
+  const cancelAsAgent = () => {
+    if (!window.confirm(tx("Booking cancel karni hai?"))) return Promise.resolve();
+    return run('status', () => supabase.rpc('cancel_booking_v2', { p_booking: id }), tx("Booking cancel ho gayi. Agar payment hua tha to driver ko wapas (refund) ho jayega."));
+  };
+  // Driver cancel: commission wapas nahi milta, booking dobara open ho jati hai
+  const cancelAsDriver = () => {
+    if (!window.confirm(tx("Booking se hatne par aapka commission wapas nahi milega aur booking dobara open ho jayegi. Pakka hatna hai?"))) return Promise.resolve();
+    return run('status', () => supabase.rpc('driver_cancel_booking', { p_booking: id }), tx("Aap booking se hat gaye. Booking dobara open ho gayi."));
   };
   async function finishTrip(rpcName, confirmText, okAgent, okDriver) {
     if (confirmText && !window.confirm(confirmText)) return;
-    if (actionLock.current) return;
-    actionLock.current = true;
     setBusy('status');
     setMsg(null);
-    try {
-      const pos = iAmAssignedDriver ? await getPositionOnce(8000) : null;
-      const { data, error } = await supabase.rpc(rpcName, {
-        p_booking: id,
-        p_lat: pos ? pos.lat : null,
-        p_lon: pos ? pos.lon : null,
-      });
-      if (error) {
-        setMsg({ type: 'err', text: error.message });
-        return;
-      }
-      setNearDrop(false);
-      setMsg({ type: 'ok', text: data && data.hold ? okAgent : okDriver });
-      await load();
-    } catch (error) {
-      setMsg({ type: 'err', text: error?.message || tx("Network error. Please try again.") });
-    } finally {
-      actionLock.current = false;
-      setBusy('');
+    const pos = iAmAssignedDriver ? await getPositionOnce() : null;
+    const { data, error } = await supabase.rpc(rpcName, { p_booking: id, p_lat: pos ? pos.lat : null, p_lon: pos ? pos.lon : null });
+    setBusy('');
+    if (error) {
+      setMsg({ type: 'err', text: error.message });
+      return;
     }
+    setNearDrop(false);
+    setMsg({ type: 'ok', text: data && data.hold ? okAgent : okDriver });
+    await load();
   }
   const completeTrip = () =>
     finishTrip(
@@ -454,9 +448,17 @@ export default function BookingDetailPage() {
         </div>
       )}
 
-      {(iAmAgent || iAmAssignedDriver) && ['assigned', 'started', 'completed'].includes(booking.status) && (
-        <div id="payment"><CommissionPanel booking={booking} me={me} agentName={agent?.full_name} /></div>
-      )}
+      <div id="payment" className="scroll-mt-20">
+        <PaymentPanel
+          booking={booking}
+          me={me}
+          fallback={
+            (iAmAgent || iAmAssignedDriver) && ['assigned', 'started', 'completed'].includes(booking.status) ? (
+              <CommissionPanel booking={booking} me={me} agentName={agent?.full_name} />
+            ) : null
+          }
+        />
+      </div>
 
       {(iAmAgent || iAmAssignedDriver) && booking.status === 'completed' && (
         <RatingPanel booking={booking} me={me} />
@@ -513,11 +515,16 @@ export default function BookingDetailPage() {
         )}
         {iAmAgent && ['open', 'assigned'].includes(booking.status) && (
           <button
-            onClick={() => setStatus('cancelled', tx("Booking cancel ho gayi."), tx("Booking cancel karni hai?"))}
+            onClick={cancelAsAgent}
             disabled={busy === 'status'}
             className="btn-ghost text-red-600"
           >
             {tx("Booking cancel karein")}</button>
+        )}
+        {iAmAssignedDriver && booking.status === 'assigned' && (
+          <button onClick={cancelAsDriver} disabled={busy === 'status'} className="btn-ghost text-red-600">
+            {tx("Booking se hat jayein")}
+          </button>
         )}
       </div>
     </div>

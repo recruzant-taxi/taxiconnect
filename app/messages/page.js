@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/hooks';
 import { formatTime } from '@/lib/format';
 import CardSkeleton from '@/components/Skeleton';
+import { usePolling } from '@/lib/usePolling';
 import { useT } from '@/lib/i18n/provider';
 
 // Har chat ek booking ya khali gaadi se judi hoti hai (ya general). Alag booking = alag chat.
@@ -30,7 +31,7 @@ export default function MessagesPage() {
       .select('id, sender_id, receiver_id, body, created_at, read_at, booking_id, availability_id')
       .or(`sender_id.eq.${me},receiver_id.eq.${me}`)
       .order('created_at', { ascending: false })
-      .limit(400);
+      .limit(250);
     if (err) {
       setError(err.message);
       setChats([]);
@@ -63,9 +64,8 @@ export default function MessagesPage() {
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 8000);
-    return () => clearInterval(t);
   }, [load]);
+  usePolling(load, 15000);
 
   if (session === undefined || (session && chats === undefined)) return <CardSkeleton count={4} />;
   if (!session) return null;
@@ -82,7 +82,7 @@ export default function MessagesPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-center text-lg font-bold text-slate-800">{tx("Chat")}</h1>
-      <div className="seg">{tab('all', tx("All"))}{tab('booking', tx("Booking"))}{tab('vehicle', tx("Khali gaadi"))}</div>
+      <div className="seg">{tab('all', 'Sab')}{tab('booking', 'Booking')}{tab('vehicle', 'Khali gaadi')}</div>
       {error && <p className="rounded-2xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {shown.length === 0 ? (
         <div className="card text-center text-sm text-slate-500">
@@ -92,10 +92,10 @@ export default function MessagesPage() {
           {shown.map((c) => {
             const href = `/messages/${c.other}${c.booking_id ? `?booking=${c.booking_id}` : c.availability_id ? `?availability=${c.availability_id}` : ''}`;
             const tag = c.booking_id
-              ? `${c.booking ? `TC${c.booking.booking_no || ''} · ${c.booking.from_city} → ${c.booking.to_city}` : tx("Booking")}`
+              ? `${c.booking ? `TC${c.booking.booking_no || ''} · ${c.booking.from_city} → ${c.booking.to_city}` : 'Booking'}`
               : c.availability_id
-              ? `${tx("Khali gaadi")}${c.av ? ` · ${c.av.from_city}${c.av.to_city ? ` → ${c.av.to_city}` : ''}` : ''}`
-              : tx("General");
+              ? `Khali gaadi${c.av ? ` · ${c.av.from_city}${c.av.to_city ? ` → ${c.av.to_city}` : ''}` : ''}`
+              : 'General';
             return (
               <Link key={c.key} href={href} className="card flex items-center justify-between gap-3 p-4">
                 <div className="min-w-0">
