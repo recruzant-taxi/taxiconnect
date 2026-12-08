@@ -6,7 +6,7 @@ import MapModal from '@/components/MapModal';
 import { useT } from '@/lib/i18n/provider';
 
 // Market card ke neeche: Map, Chat, Accept
-export default function BookingActions({ booking, me, canAccept = true }) {
+export default function BookingActions({ booking, me }) {
   const tx = useT();
   const [map, setMap] = useState(false);
   const mine = booking.agent_id === me;
@@ -27,7 +27,7 @@ export default function BookingActions({ booking, me, canAccept = true }) {
         ) : (
           <>
             <Link href={`/messages/${booking.agent_id}?booking=${booking.id}`} className="btn-ghost px-2 py-2 text-xs">{tx("Chat")}</Link>
-            {open && canAccept ? (
+            {open ? (
               <Link href={`/bookings/${booking.id}#accept`} className="btn-primary px-2 py-2 text-xs">{tx("Accept")}</Link>
             ) : (
               <Link href={`/bookings/${booking.id}`} className="btn-dark px-2 py-2 text-xs">{tx("Dekhein")}</Link>
@@ -42,8 +42,6 @@ export default function BookingActions({ booking, me, canAccept = true }) {
         to={booking.to_city}
         pickupAddress={booking.pickup_address}
         tripDays={booking.trip_days}
-        fromCoord={{ lat: booking.from_lat, lon: booking.from_lon }}
-        toCoord={{ lat: booking.to_lat, lon: booking.to_lon }}
       />
     </>
   );

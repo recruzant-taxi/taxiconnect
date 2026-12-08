@@ -117,47 +117,31 @@ export default function CommissionPanel({ booking, me, agentName }) {
     if (!window.confirm(tx("Confirm that you received {0} commission?", [formatMoney(cp.amount)]))) return;
     setBusy('agent');
     setMsg(null);
-    try {
-      const { error } = await supabase
-        .from('commission_payments')
-        .update({ agent_confirmed_at: new Date().toISOString() })
-        .eq('id', cp.id);
-      if (error) {
-        setMsg({ type: 'err', text: error.message });
-        return;
-      }
-      setMsg({ type: 'ok', text: tx("Confirmed.") });
-      await load();
-    } catch (error) {
-      setMsg({ type: 'err', text: error?.message || tx("Network error. Please try again.") });
-    } finally {
-      setBusy('');
-    }
+    const { error } = await supabase
+      .from('commission_payments')
+      .update({ agent_confirmed_at: new Date().toISOString() })
+      .eq('id', cp.id);
+    setBusy('');
+    if (error) return setMsg({ type: 'err', text: error.message });
+    setMsg({ type: 'ok', text: tx("Confirmed.") });
+    await load();
   }
 
   async function raiseDispute() {
     if (reason.trim().length < 5) return setMsg({ type: 'err', text: tx("Please describe the problem (at least a few words).") });
     setBusy('dispute');
     setMsg(null);
-    try {
-      const { error } = await supabase.from('disputes').insert({
-        booking_id: booking.id,
-        commission_payment_id: cp.id,
-        reason: reason.trim(),
-      });
-      if (error) {
-        setMsg({ type: 'err', text: error.message });
-        return;
-      }
-      setDisputeOpen(false);
-      setReason('');
-      setMsg({ type: 'ok', text: tx("Problem reported. Admin will review it.") });
-      await load();
-    } catch (error) {
-      setMsg({ type: 'err', text: error?.message || tx("Network error. Please try again.") });
-    } finally {
-      setBusy('');
-    }
+    const { error } = await supabase.from('disputes').insert({
+      booking_id: booking.id,
+      commission_payment_id: cp.id,
+      reason: reason.trim(),
+    });
+    setBusy('');
+    if (error) return setMsg({ type: 'err', text: error.message });
+    setDisputeOpen(false);
+    setReason('');
+    setMsg({ type: 'ok', text: tx("Problem reported. Admin will review it.") });
+    await load();
   }
 
   const driverClaimed = Boolean(cp.driver_confirmed_at);

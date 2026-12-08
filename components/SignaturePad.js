@@ -99,9 +99,8 @@ export default function SignaturePad({ value, onChange }) {
       onChange(png);
     } catch (e) {
       setMsg(e.message || tx("Could not read this image."));
-    } finally {
-      setBusy(false);
     }
+    setBusy(false);
   }
 
   return (

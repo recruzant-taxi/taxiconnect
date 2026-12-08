@@ -18,7 +18,7 @@ export default function MarketHeader({ loc, onRefreshLocation }) {
           {loc === undefined
             ? tx("Aapki location dhundh raha hai...")
             : loc
-            ? tx("{0}{1}: yahan se jaane wali pehle", [tx(loc.label), loc.source === 'city' ? tx(' (profile ka shehar)') : ''])
+            ? tx("{0}{1}: yahan se jaane wali pehle", [loc.label, loc.source === 'city' ? tx(' (profile ka shehar)') : ''])
             : tx("Location nahi mili, latest pehle dikh rahi hain")}
         </span>
         <button onClick={() => onRefreshLocation(true)} className="shrink-0 font-semibold text-brand underline">
