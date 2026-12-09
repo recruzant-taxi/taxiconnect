@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useSession } from '@/lib/hooks';
 import PostSheet from '@/components/PostSheet';
-import { useT } from '@/lib/i18n/provider';
 
 const HIDE_ON = ['/', '/login', '/terms', '/privacy'];
 
@@ -21,7 +20,6 @@ function Icon({ name }) {
 }
 
 export default function BottomNav() {
-  const tx = useT();
   const pathname = usePathname() || '/';
   const session = useSession();
   const [sheet, setSheet] = useState(false);
@@ -31,13 +29,13 @@ export default function BottomNav() {
   const marketHref = '/bookings';
 
   const items = [
-    { key: 'market', label: tx("Market"), href: marketHref, icon: 'market',
+    { key: 'market', label: "Market", href: marketHref, icon: 'market',
       on: pathname === '/bookings' || pathname.startsWith('/availability') },
-    { key: 'my', label: tx("My Bookings"), href: '/my-bookings', icon: 'bookings',
+    { key: 'my', label: "My Bookings", href: '/my-bookings', icon: 'bookings',
       on: pathname.startsWith('/my-bookings') || (pathname.startsWith('/bookings/') && pathname !== '/bookings/new') },
     { key: 'plus' },
-    { key: 'chat', label: tx("Chat"), href: '/messages', icon: 'chat', on: pathname.startsWith('/messages') },
-    { key: 'profile', label: tx("Profile"), href: '/account', icon: 'profile',
+    { key: 'chat', label: "Chat", href: '/messages', icon: 'chat', on: pathname.startsWith('/messages') },
+    { key: 'profile', label: "Profile", href: '/account', icon: 'profile',
       on: ['/account', '/profile', '/vehicles', '/subscription', '/payout', '/commissions', '/invoices', '/admin', '/dashboard', '/documents', '/notifications']
         .some((x) => pathname.startsWith(x)) },
   ];
@@ -52,7 +50,7 @@ export default function BottomNav() {
               <li key="plus" className="-mt-5">
                 <button
                   onClick={() => setSheet(true)}
-                  aria-label={tx("Naya post")}
+                  aria-label="New post"
                   className="flex h-14 w-14 items-center justify-center rounded-full bg-brand text-3xl font-light text-accent shadow-lg ring-4 ring-white"
                 >
                   +
@@ -65,7 +63,7 @@ export default function BottomNav() {
                   className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium ${it.on ? 'text-brand' : 'text-slate-400'}`}
                 >
                   <span className={`rounded-full px-4 py-0.5 ${it.on ? 'bg-accent' : ''}`}><Icon name={it.icon} /></span>
-                  {tx(it.label)}
+                  {it.label}
                 </Link>
               </li>
             )

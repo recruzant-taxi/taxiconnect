@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from 'react';
 import 'leaflet/dist/leaflet.css';
 import { geocode, getRoute, formatDuration } from '@/lib/maps';
-import { useT } from '@/lib/i18n/provider';
 
 const pin = (L, label, color) =>
   L.divIcon({
@@ -14,7 +13,6 @@ const pin = (L, label, color) =>
   });
 
 export default function RouteMap({ from, to, pickupAddress, tripDays }) {
-  const tx = useT();
   const box = useRef(null);
   const [state, setState] = useState({ status: 'loading' });
 
@@ -65,22 +63,22 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
       {state.status === 'ok' && (
         <div className="grid grid-cols-2 gap-2">
           <div className="stat">
-            <p className="text-lg font-bold text-brand">{Math.round(state.km)} {" "}{tx("km")}</p>
-            <p className="text-[11px] text-slate-500">{from} {" "}{tx("se")}{" "}{to} {" "}{tx("tak (road)")}</p>
+            <p className="text-lg font-bold text-brand">{Math.round(state.km)} {" "}km</p>
+            <p className="text-[11px] text-slate-500">{from} {" "}to{" "}{to} {" "}(road)</p>
           </div>
           <div className="stat">
             <p className="text-lg font-bold text-brand">{formatDuration(state.minutes)}</p>
-            <p className="text-[11px] text-slate-500">{tx("Lagbhag samay")}</p>
+            <p className="text-[11px] text-slate-500">Approx. time</p>
           </div>
         </div>
       )}
 
       <div className="relative overflow-hidden rounded-2xl bg-slate-100">
-        <div ref={box} className="h-64 w-full" aria-label={`${from} se ${to} ka route map`} />
+        <div ref={box} className="h-64 w-full" aria-label={`Route map from ${from} to ${to}`} />
         {state.status !== 'ok' && (
           <div className="absolute inset-0 flex items-center justify-center bg-slate-100/90 px-4 text-center text-sm text-slate-600">
-            {state.status === 'loading' && tx("Map aur route load ho raha hai...")}
-            {state.status === 'notfound' && tx("In shehron ki location nahi mili. Neeche Google Maps se dekhein.")}
+            {state.status === 'loading' && "Loading map and route..."}
+            {state.status === 'notfound' && "Could not find the location of these cities. See below on Google Maps."}
             {state.status === 'error' && state.message}
           </div>
         )}
@@ -88,7 +86,7 @@ export default function RouteMap({ from, to, pickupAddress, tripDays }) {
 
       {state.status === 'ok' && (
         <p className="text-xs text-slate-500">
-          {tx("Yeh ek taraf ka sabse chhota road route hai, andaza hai. Asli km chalne ke raaste par alag ho sakta hai")}{tripDays > 1 ? ' aur multi-day trip me total km isse zyada hoga' : ''}.
+          This is the shortest one-way road route, an estimate. The actual km may differ with the road you take{tripDays > 1 ? ' and for a multi-day trip the total km will be higher' : ''}.
         </p>
       )}
     </div>

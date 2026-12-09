@@ -14,7 +14,6 @@ import {
   isLatinText,
   stateByCode,
 } from '@/lib/invoiceCalc';
-import { useT } from '@/lib/i18n/provider';
 
 const EMPTY = {
   business_name: '',
@@ -37,7 +36,6 @@ const EMPTY = {
 };
 
 export default function InvoiceProfilePage() {
-  const tx = useT();
   const router = useRouter();
   const session = useSession();
   const { profile } = useProfile(session);
@@ -99,7 +97,7 @@ export default function InvoiceProfilePage() {
   }, [session, profile]);
 
   if (session === undefined || (session && !loaded)) {
-    return <p className="py-10 text-center text-slate-500">{tx("Loading...")}</p>;
+    return <p className="py-10 text-center text-slate-500">Loading...</p>;
   }
   if (!session) return null;
 
@@ -158,7 +156,7 @@ export default function InvoiceProfilePage() {
     setSaving(false);
 
     if (error) return fail(error.message);
-    setMsg({ type: 'ok', text: tx("Business profile saved.") });
+    setMsg({ type: 'ok', text: "Business profile saved." });
     setHasExisting(true);
     if (!hasExisting) router.push('/invoices/new');
   }
@@ -166,34 +164,34 @@ export default function InvoiceProfilePage() {
   return (
     <form onSubmit={save} className="mx-auto max-w-lg space-y-4">
       <div>
-        <h1 className="text-2xl font-bold text-brand">{tx("Business profile")}</h1>
+        <h1 className="text-2xl font-bold text-brand">Business profile</h1>
         <p className="mt-1 text-sm text-slate-500">
-          {tx("These details are printed on every invoice. Use English letters only, because invoices go to companies.")}</p>
+          These details are printed on every invoice. Use English letters only, because invoices go to companies.</p>
       </div>
 
       <div className="card space-y-4">
         <div>
-          <label className="label" htmlFor="bn">{tx("Business / Travel agency name")}</label>
+          <label className="label" htmlFor="bn">Business / Travel agency name</label>
           <input id="bn" className="input" value={form.business_name} onChange={(e) => set('business_name', e.target.value)} required />
         </div>
         <div>
-          <label className="label" htmlFor="addr">{tx("Address")}</label>
+          <label className="label" htmlFor="addr">Address</label>
           <textarea id="addr" rows={2} className="input" value={form.address} onChange={(e) => set('address', e.target.value)} required />
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="label" htmlFor="city">{tx("City")}</label>
+            <label className="label" htmlFor="city">City</label>
             <input id="city" className="input" value={form.city} onChange={(e) => set('city', e.target.value)} />
           </div>
           <div>
-            <label className="label" htmlFor="pin">{tx("Pincode")}</label>
+            <label className="label" htmlFor="pin">Pincode</label>
             <input id="pin" className="input" inputMode="numeric" maxLength={6} value={form.pincode} onChange={(e) => set('pincode', e.target.value.replace(/\D/g, ''))} />
           </div>
         </div>
         <div>
-          <label className="label" htmlFor="state">{tx("State")}</label>
+          <label className="label" htmlFor="state">State</label>
           <select id="state" className="input" value={form.state_code} onChange={(e) => set('state_code', e.target.value)} required>
-            <option value="">{tx("Select state...")}</option>
+            <option value="">Select state...</option>
             {INDIAN_STATES.map((s) => (
               <option key={s.code} value={s.code}>{s.name} ({s.code})</option>
             ))}
@@ -201,11 +199,11 @@ export default function InvoiceProfilePage() {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="label" htmlFor="ph">{tx("Phone")}</label>
+            <label className="label" htmlFor="ph">Phone</label>
             <input id="ph" className="input" value={form.phone} onChange={(e) => set('phone', e.target.value)} placeholder="+91 98765 43210" />
           </div>
           <div>
-            <label className="label" htmlFor="em">{tx("Email")}</label>
+            <label className="label" htmlFor="em">Email</label>
             <input id="em" type="email" className="input" value={form.email} onChange={(e) => set('email', e.target.value)} />
           </div>
         </div>
@@ -220,19 +218,19 @@ export default function InvoiceProfilePage() {
             onChange={(e) => set('is_gst_registered', e.target.checked)}
           />
           <span>
-            <span className="block font-semibold text-slate-800">{tx("I am GST registered")}</span>
+            <span className="block font-semibold text-slate-800">I am GST registered</span>
             <span className="text-slate-500">
-              {tx("Your bills will be GST Tax Invoices. If you are not registered, leave this off and your bills will be simple Trip Bills without GST.")}</span>
+              Your bills will be GST Tax Invoices. If you are not registered, leave this off and your bills will be simple Trip Bills without GST.</span>
           </span>
         </label>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="label" htmlFor="gstin">{tx("GSTIN")}{" "}{form.is_gst_registered ? '' : '(optional)'}</label>
+            <label className="label" htmlFor="gstin">GSTIN{" "}{form.is_gst_registered ? '' : '(optional)'}</label>
             <input id="gstin" className="input uppercase" maxLength={15} value={form.gstin} onChange={(e) => set('gstin', e.target.value)} />
           </div>
           <div>
-            <label className="label" htmlFor="pan">{tx("PAN (optional)")}</label>
+            <label className="label" htmlFor="pan">PAN (optional)</label>
             <input id="pan" className="input uppercase" maxLength={10} value={form.pan} onChange={(e) => set('pan', e.target.value)} />
           </div>
         </div>
@@ -240,7 +238,7 @@ export default function InvoiceProfilePage() {
         {form.is_gst_registered && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="label" htmlFor="rate">{tx("Default GST rate")}</label>
+              <label className="label" htmlFor="rate">Default GST rate</label>
               <select id="rate" className="input" value={form.default_gst_rate} onChange={(e) => set('default_gst_rate', e.target.value)}>
                 {GST_RATES.map((r) => (
                   <option key={r} value={r}>{r}%</option>
@@ -248,7 +246,7 @@ export default function InvoiceProfilePage() {
               </select>
             </div>
             <div>
-              <label className="label" htmlFor="sac">{tx("Default SAC")}</label>
+              <label className="label" htmlFor="sac">Default SAC</label>
               <select id="sac" className="input" value={form.default_sac} onChange={(e) => set('default_sac', e.target.value)}>
                 {SAC_OPTIONS.map((s) => (
                   <option key={s.code} value={s.code}>{s.code}</option>
@@ -256,29 +254,29 @@ export default function InvoiceProfilePage() {
               </select>
             </div>
             <p className="col-span-2 text-xs text-slate-500">
-              {tx("Cab services are generally charged at 5% (without input tax credit) or 18% (with input tax credit). Please confirm the rate and SAC with your CA.")}</p>
+              Cab services are generally charged at 5% (without input tax credit) or 18% (with input tax credit). Please confirm the rate and SAC with your CA.</p>
           </div>
         )}
       </div>
 
       <div className="card space-y-4">
         <div>
-          <label className="label" htmlFor="pre">{tx("Invoice number prefix")}</label>
+          <label className="label" htmlFor="pre">Invoice number prefix</label>
           <input id="pre" className="input uppercase" maxLength={5} value={form.invoice_prefix} onChange={(e) => set('invoice_prefix', e.target.value)} />
           <p className="mt-1 text-xs text-slate-500">
-            {tx("Numbers are made automatically, for example")}{" "}{form.invoice_prefix.toUpperCase() || tx("INV")}/26-27/0001.
+            Numbers are made automatically, for example{" "}{form.invoice_prefix.toUpperCase() || "INV"}/26-27/0001.
           </p>
         </div>
         <div>
-          <label className="label" htmlFor="bank">{tx("Payment details (shown on invoice)")}</label>
+          <label className="label" htmlFor="bank">Payment details (shown on invoice)</label>
           <textarea id="bank" rows={3} className="input" value={form.bank_details} onChange={(e) => set('bank_details', e.target.value)} placeholder={'UPI: name@upi\nBank: ..., A/c no ..., IFSC ...'} />
         </div>
         <div>
-          <label className="label" htmlFor="terms">{tx("Terms and conditions (optional)")}</label>
-          <textarea id="terms" rows={3} className="input" value={form.terms} onChange={(e) => set('terms', e.target.value)} placeholder={tx("1. Payment due within 7 days.")} />
+          <label className="label" htmlFor="terms">Terms and conditions (optional)</label>
+          <textarea id="terms" rows={3} className="input" value={form.terms} onChange={(e) => set('terms', e.target.value)} placeholder="1. Payment due within 7 days." />
         </div>
         <div>
-          <label className="label" htmlFor="sig">{tx("Authorised signatory name")}</label>
+          <label className="label" htmlFor="sig">Authorised signatory name</label>
           <input id="sig" className="input" value={form.signatory_name} onChange={(e) => set('signatory_name', e.target.value)} />
         </div>
         <SignaturePad value={form.signature_data} onChange={(v) => set('signature_data', v)} />
@@ -286,12 +284,12 @@ export default function InvoiceProfilePage() {
 
       {msg && (
         <p className={`rounded-lg px-3 py-2 text-sm ${msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>
-          {tx(msg.text)}
+          {msg.text}
         </p>
       )}
 
       <button type="submit" disabled={saving} className="btn-primary w-full">
-        {saving ? tx("Saving...") : tx("Save business profile")}
+        {saving ? "Saving..." : "Save business profile"}
       </button>
     </form>
   );

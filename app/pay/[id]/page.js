@@ -8,11 +8,9 @@ import { useSession } from '@/lib/hooks';
 import { UUID_RE } from '@/lib/labels';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import CardSkeleton from '@/components/Skeleton';
-import { useT } from '@/lib/i18n/provider';
 
 // NAKLI (mock) payment page: sirf testing ke liye. Asli gateway (Razorpay/Cashfree) baad me yahin judega.
 export default function PayPage() {
-  const tx = useT();
   const { id } = useParams();
   const router = useRouter();
   const session = useSession();
@@ -47,7 +45,7 @@ export default function PayPage() {
 
   if (session === undefined || (session && pay === undefined)) return <CardSkeleton count={2} />;
   if (!session) return null;
-  if (!pay) return <div className="card text-sm text-slate-700">{tx("Payment nahi mila.")}</div>;
+  if (!pay) return <div className="card text-sm text-slate-700">Payment not found.</div>;
 
   const me = session.user.id;
   const iAmPayer = pay.payer_id === me;
@@ -69,38 +67,38 @@ export default function PayPage() {
   }
 
   const STATUS = {
-    requested: 'Payment baaki hai',
-    paid_held: 'Payment ho gaya (safe hold me)',
-    released: 'Agent ko release ho gaya',
-    refunded: 'Wapas (refund) ho gaya',
-    forfeited: 'Commission wapas nahi hua',
+    requested: "Payment pending",
+    paid_held: "Paid (held safely)",
+    released: "Released to the agent",
+    refunded: "Refunded",
+    forfeited: "Commission not refunded",
     cancelled: 'Cancel',
   };
 
   return (
     <div className="mx-auto max-w-md space-y-4">
       <p className="rounded-2xl bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">
-        {tx("TEST MODE: yeh nakli payment hai, koi asli paisa nahi katega.")}
+        TEST MODE: this is a fake payment, no real money will be charged.
       </p>
 
       <div className="card space-y-3">
-        <h1 className="text-lg font-bold text-slate-800">{tx("Commission payment")}</h1>
+        <h1 className="text-lg font-bold text-slate-800">Commission payment</h1>
         {booking && (
           <div className="text-sm text-slate-700">
-            <p className="text-xs font-semibold text-slate-500">{tx("ID: TC")}{booking.booking_no} · {round ? tx("Round Trip") : tx("One Way")}</p>
+            <p className="text-xs font-semibold text-slate-500">ID: TC{booking.booking_no} · {round ? "Round Trip" : "One Way"}</p>
             <p className="font-bold">{booking.from_city} {round ? '⇄' : '→'} {booking.to_city}</p>
             <p className="text-xs text-red-500">{formatDateTime(booking.pickup_time)}</p>
           </div>
         )}
         <div className="rounded-2xl bg-surface p-4 text-center">
           <p className="text-3xl font-bold text-brand">{formatMoney(pay.amount)}</p>
-          <p className="text-xs text-slate-500">{tx(STATUS[pay.status] || pay.status)}</p>
+          <p className="text-xs text-slate-500">{STATUS[pay.status] || pay.status}</p>
         </div>
 
         <ul className="list-disc space-y-1 pl-5 text-xs text-slate-600">
-          <li>{tx("Payment hone par booking aapko assign ho jati hai aur customer ki details chat me aa jati hain.")}</li>
-          <li>{tx("Agar agent booking cancel kare, to payment aapko wapas mil jata hai.")}</li>
-          <li>{tx("Agar aap cancel karte hain, to commission wapas nahi milta.")}</li>
+          <li>When the payment is made, the booking is assigned to you and the customer details appear in chat.</li>
+          <li>If the agent cancels the booking, your payment is returned to you.</li>
+          <li>If you cancel, the commission is not refunded.</li>
         </ul>
 
         {msg && <p className={`rounded-xl px-3 py-2 text-sm ${msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>{msg.text}</p>}
@@ -109,16 +107,16 @@ export default function PayPage() {
           <>
             {!request ? (
               <div className="space-y-2">
-                <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{tx("Pehle booking accept karein (gaadi chunkar), phir payment karein.")}</p>
-                <Link href={`/bookings/${pay.booking_id}#accept`} className="btn-primary w-full">{tx("Accept karein")}</Link>
+                <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">First accept the booking (by choosing a vehicle), then pay.</p>
+                <Link href={`/bookings/${pay.booking_id}#accept`} className="btn-primary w-full">Accept</Link>
               </div>
             ) : (
               <div className="space-y-2">
                 <button onClick={payNow} disabled={busy} className="btn-primary w-full">
-                  {busy ? tx("Payment ho raha hai...") : tx("Pay {0} (test)", [formatMoney(pay.amount)])}
+                  {busy ? "Processing payment..." : `Pay ${formatMoney(pay.amount)} (test)`}
                 </button>
-                <button onClick={() => setMsg({ type: 'err', text: tx("Test: payment fail ho gaya. Dobara try karein.") })} disabled={busy} className="btn-ghost w-full text-xs">
-                  {tx("Fail hone ka test karein")}
+                <button onClick={() => setMsg({ type: 'err', text: "Test: payment failed. Please try again." })} disabled={busy} className="btn-ghost w-full text-xs">
+                  Test a failure
                 </button>
               </div>
             )}
@@ -127,13 +125,13 @@ export default function PayPage() {
 
         {(done || pay.status === 'paid_held') && iAmPayer && (
           <div className="space-y-2 rounded-2xl bg-green-50 p-3">
-            <p className="text-sm font-semibold text-green-800">{tx("Payment safal. Booking aapko assign ho gayi, customer ki details chat me bhej di gayi hain.")}</p>
-            <Link href={`/messages/${pay.payee_id}?booking=${pay.booking_id}`} className="btn-primary w-full">{tx("Chat kholein")}</Link>
+            <p className="text-sm font-semibold text-green-800">Payment successful. The booking is assigned to you and the customer details were sent in chat.</p>
+            <Link href={`/messages/${pay.payee_id}?booking=${pay.booking_id}`} className="btn-primary w-full">Open chat</Link>
           </div>
         )}
-        {!iAmPayer && <p className="text-sm text-slate-600">{tx("Driver ke payment karne ka intezaar hai.")}</p>}
+        {!iAmPayer && <p className="text-sm text-slate-600">Waiting for the driver to pay.</p>}
 
-        <Link href={`/bookings/${pay.booking_id}`} className="block text-center text-sm font-semibold text-brand underline">{tx("Booking dekhein")}</Link>
+        <Link href={`/bookings/${pay.booking_id}`} className="block text-center text-sm font-semibold text-brand underline">View booking</Link>
       </div>
     </div>
   );

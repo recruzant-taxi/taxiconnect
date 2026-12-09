@@ -14,12 +14,10 @@ import MarketHeader from '@/components/MarketHeader';
 import ShortcutTiles from '@/components/ShortcutTiles';
 import ActivityStrip from '@/components/ActivityStrip';
 import CardSkeleton from '@/components/Skeleton';
-import { useT } from '@/lib/i18n/provider';
 
 // Market: sabhi users ki open bookings. Aapki location se jaane wali sabse upar,
 // phir scroll karne par paas ke shehron ki bookings.
 export default function BookingsMarketPage() {
-  const tx = useT();
   const router = useRouter();
   const session = useSession();
   const { profile } = useProfile(session);
@@ -43,8 +41,7 @@ export default function BookingsMarketPage() {
       supabase
         .from('bookings')
         .select('*')
-        .eq('status', 'open')
-        .gt('pickup_time', new Date().toISOString())
+        .or(`status.eq.assigned,and(status.eq.open,pickup_time.gt.${new Date().toISOString()})`)
         .order('created_at', { ascending: false })
         .limit(300),
       supabase.from('booking_requests').select('booking_id').eq('driver_id', session.user.id),
@@ -78,12 +75,14 @@ export default function BookingsMarketPage() {
         (!q || x.from_city.toLowerCase().includes(q) || x.to_city.toLowerCase().includes(q)) &&
         (!tripFilter || (x.trip_type || 'one_way') === tripFilter)
     );
-    return sortByNearest(list, loc, {
+    const sorted = sortByNearest(list, loc, {
       lat: (x) => x.from_lat,
       lon: (x) => x.from_lon,
       city: (x) => x.from_city,
       created: (x) => x.created_at,
     });
+    // Open bookings pehle, "Assigned" (trip start hone tak) uske baad
+    return sorted.filter((r) => r.x.status === 'open').concat(sorted.filter((r) => r.x.status !== 'open'));
   }, [rows, q, tripFilter, loc]);
 
   const { shown, ref, hasMore } = useInfinite(ranked.length);
@@ -112,12 +111,12 @@ export default function BookingsMarketPage() {
 
       <input
         className="input"
-        placeholder={tx("Shehar se dhundhein (jaise Delhi)")}
+        placeholder="Search by city (e.g. Delhi)"
         value={cityFilter}
         onChange={(e) => setCityFilter(e.target.value)}
       />
       <div className="flex gap-2">
-        {chip('', 'Sab')}
+        {chip('', "All")}
         {chip('one_way', 'One Way')}
         {chip('round_trip', 'Round Trip')}
       </div>
@@ -126,7 +125,7 @@ export default function BookingsMarketPage() {
       {(rows === undefined || (loc === undefined && !locWaitOver)) && <CardSkeleton />}
 
       {rows !== undefined && (loc !== undefined || locWaitOver) && ranked.length === 0 && (
-        <div className="card text-center text-sm text-slate-500">{tx("Abhi koi booking nahi hai.")}</div>
+        <div className="card text-center text-sm text-slate-500">There are no bookings right now.</div>
       )}
       {rows !== undefined && (loc !== undefined || locWaitOver) && ranked.slice(0, shown).map(({ x, d }) => (
         <BookingCard
@@ -135,10 +134,10 @@ export default function BookingsMarketPage() {
           typeName={typeName(x.vehicle_type_id)}
           distance={d}
           actions={<BookingActions booking={x} me={me} />}
-          footer={x.agent_id === me ? tx('Aapki booking') : myRequests.includes(x.id) ? tx('Aapne accept kar rakhi hai') : ''}
+          footer={x.agent_id === me ? "Your booking" : myRequests.includes(x.id) ? "You have accepted this" : ''}
         />
       ))}
-      {hasMore && (loc !== undefined || locWaitOver) && <div ref={ref} className="py-4 text-center text-xs text-slate-400">{tx("Aur bookings load ho rahi hain...")}</div>}
+      {hasMore && (loc !== undefined || locWaitOver) && <div ref={ref} className="py-4 text-center text-xs text-slate-400">Loading more bookings...</div>}
     </div>
   );
 }

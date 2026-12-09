@@ -6,11 +6,9 @@ import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/hooks';
 import { usePolling } from '@/lib/usePolling';
 import { formatTime } from '@/lib/format';
-import { useT } from '@/lib/i18n/provider';
 
 // Market ke upar: "driver ne accept ki / chat ki" (agent ke liye) aur "payment link aaya hai" (driver ke liye)
 export default function ActivityStrip() {
-  const tx = useT();
   const session = useSession();
   const [items, setItems] = useState([]);
   const uid = session?.user?.id;
@@ -58,7 +56,7 @@ export default function ActivityStrip() {
           key: x.key,
           at: x.at,
           href: `/messages/${x.driver}?booking=${x.booking.id}`,
-          title: tx(x.kind === 'accepted' ? '{0} ne booking accept ki' : '{0} ne chat ki', [names[x.driver] || tx('Driver')]),
+          title: `${names[x.driver] || 'Driver'} ${x.kind === 'accepted' ? 'accepted the booking' : 'started a chat'}`,
           sub: `TC${x.booking.booking_no} · ${x.booking.from_city} → ${x.booking.to_city}`,
           unread: x.unread,
         })
@@ -83,7 +81,7 @@ export default function ActivityStrip() {
             key: `pay-${p.id}`,
             at: p.created_at,
             href: `/pay/${p.id}`,
-            title: tx('Payment link aaya hai: ₹{0}', [Math.round(p.amount)]),
+            title: `Payment link received: ₹${Math.round(p.amount)}`,
             sub: `TC${b.booking_no} · ${b.from_city} → ${b.to_city}`,
             unread: 1,
           });
@@ -93,7 +91,7 @@ export default function ActivityStrip() {
 
     out.sort((a, b) => String(b.at).localeCompare(String(a.at)));
     setItems(out.slice(0, 5));
-  }, [uid, tx]);
+  }, [uid]);
 
   useEffect(() => {
     load();
@@ -103,7 +101,7 @@ export default function ActivityStrip() {
   if (!items.length) return null;
   return (
     <div className="card space-y-2 p-4">
-      <h2 className="text-sm font-bold text-slate-800">{tx("Aapki bookings par activity")}</h2>
+      <h2 className="text-sm font-bold text-slate-800">Activity on your bookings</h2>
       {items.map((it) => (
         <Link key={it.key} href={it.href} className="flex items-center justify-between gap-3 rounded-2xl bg-surface px-3 py-2 active:bg-slate-200">
           <span className="min-w-0">

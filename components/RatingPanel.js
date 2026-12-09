@@ -2,10 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
-import { useT } from '@/lib/i18n/provider';
 
 export default function RatingPanel({ booking, me }) {
-  const tx = useT();
   const isAgent = booking.agent_id === me;
   const otherId = isAgent ? booking.assigned_driver_id : booking.agent_id;
 
@@ -32,7 +30,7 @@ export default function RatingPanel({ booking, me }) {
   if (mine === undefined) return null;
 
   async function submit() {
-    if (stars < 1) return setMsg({ type: 'err', text: tx("Choose 1 to 5 stars.") });
+    if (stars < 1) return setMsg({ type: 'err', text: "Choose 1 to 5 stars." });
     setBusy(true);
     setMsg(null);
     const { error } = await supabase.from('ratings').insert({
@@ -66,29 +64,29 @@ export default function RatingPanel({ booking, me }) {
 
   return (
     <div className="card space-y-3 text-sm">
-      <h2 className="font-semibold text-slate-800">{tx("Rating")}</h2>
+      <h2 className="font-semibold text-slate-800">Rating</h2>
       {mine ? (
         <div>
-          <p className="text-slate-500">{tx("Your rating")}</p>
+          <p className="text-slate-500">Your rating</p>
           {starRow(mine.stars)}
           {mine.comment && <p className="mt-1 text-slate-600">“{mine.comment}”</p>}
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-slate-600">{tx("How was your experience with the")}{" "}{isAgent ? 'driver' : 'agent'}?</p>
+          <p className="text-slate-600">How was your experience with the{" "}{isAgent ? 'driver' : 'agent'}?</p>
           {starRow(stars, setStars)}
-          <input className="input" placeholder={tx("Comment (optional)")} value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} />
-          <button onClick={submit} disabled={busy} className="btn-primary">{busy ? tx("Saving...") : tx("Submit rating")}</button>
+          <input className="input" placeholder="Comment (optional)" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={300} />
+          <button onClick={submit} disabled={busy} className="btn-primary">{busy ? "Saving..." : "Submit rating"}</button>
         </div>
       )}
       {received && (
         <div className="border-t border-slate-100 pt-2">
-          <p className="text-slate-500">{tx("You were rated")}</p>
+          <p className="text-slate-500">You were rated</p>
           {starRow(received.stars)}
           {received.comment && <p className="mt-1 text-slate-600">“{received.comment}”</p>}
         </div>
       )}
-      {msg && <p className={`rounded-lg px-3 py-2 ${msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>{tx(msg.text)}</p>}
+      {msg && <p className={`rounded-lg px-3 py-2 ${msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>{msg.text}</p>}
     </div>
   );
 }

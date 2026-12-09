@@ -21,7 +21,6 @@ import {
   formatINR,
   todayISO,
 } from '@/lib/invoiceCalc';
-import { useT } from '@/lib/i18n/provider';
 
 const EMPTY_FORM = {
   invoice_date: todayISO(),
@@ -65,7 +64,6 @@ function Field({ label, children, className = '' }) {
 }
 
 export default function NewInvoicePage() {
-  const tx = useT();
   const router = useRouter();
   const session = useSession();
 
@@ -188,7 +186,7 @@ export default function NewInvoicePage() {
           }));
           setItems([
             {
-              desc: tx("Taxi fare - {0} to {1}", [b.from_city, b.to_city]),
+              desc: `Taxi fare - ${b.from_city} to ${b.to_city}`,
               qty: '1',
               rate: String(amount),
               taxable: true,
@@ -228,14 +226,14 @@ export default function NewInvoicePage() {
   );
 
   if (session === undefined || (session && prof === undefined)) {
-    return <p className="py-10 text-center text-slate-500">{tx("Loading...")}</p>;
+    return <p className="py-10 text-center text-slate-500">Loading...</p>;
   }
   if (!session) return null;
   if (!prof) {
     return (
       <div className="card space-y-3 text-sm text-slate-700">
-        <p>{tx("Please set up your business profile first. It takes one minute and is needed only once.")}</p>
-        <Link href="/invoices/profile" className="btn-primary">{tx("Set up business profile")}</Link>
+        <p>Please set up your business profile first. It takes one minute and is needed only once.</p>
+        <Link href="/invoices/profile" className="btn-primary">Set up business profile</Link>
       </div>
     );
   }
@@ -370,11 +368,11 @@ export default function NewInvoicePage() {
   return (
     <form onSubmit={submit} className="mx-auto max-w-2xl space-y-4">
       <div>
-        <h1 className="text-2xl font-bold text-brand">{isTax ? tx("New GST Tax Invoice") : tx("New Trip Bill")}</h1>
+        <h1 className="text-2xl font-bold text-brand">{isTax ? "New GST Tax Invoice" : "New Trip Bill"}</h1>
         <p className="mt-1 text-sm text-slate-500">
           {isTax
-            ? tx("GST invoice from {0} (GSTIN {1}).", [prof.business_name, prof.gstin])
-            : tx("Simple bill without GST. To issue GST invoices, mark \"GST registered\" in your business profile.")}
+            ? `GST invoice from ${prof.business_name} (GSTIN ${prof.gstin}).`
+            : "Simple bill without GST. To issue GST invoices, mark \"GST registered\" in your business profile."}
         </p>
       </div>
 
@@ -382,86 +380,86 @@ export default function NewInvoicePage() {
 
       {/* Customer */}
       <div className="card space-y-3">
-        <h2 className="font-semibold text-slate-800">{tx("Bill to (customer / company)")}</h2>
+        <h2 className="font-semibold text-slate-800">Bill to (customer / company)</h2>
         {previous.length > 0 && (
           <select className="input" defaultValue="" onChange={(e) => e.target.value !== '' && applyPrevious(Number(e.target.value))}>
-            <option value="">{tx("Use a previous customer...")}</option>
+            <option value="">Use a previous customer...</option>
             {previous.map((b, i) => (
               <option key={`${b.name}-${i}`} value={i}>{b.name}</option>
             ))}
           </select>
         )}
-        <Field label={tx("Name")}><input className="input" value={form.buyer_name} onChange={(e) => set('buyer_name', e.target.value)} placeholder={tx("Company or customer name")} /></Field>
-        <Field label={tx("Address")}><textarea rows={2} className="input" value={form.buyer_address} onChange={(e) => set('buyer_address', e.target.value)} /></Field>
+        <Field label="Name"><input className="input" value={form.buyer_name} onChange={(e) => set('buyer_name', e.target.value)} placeholder="Company or customer name" /></Field>
+        <Field label="Address"><textarea rows={2} className="input" value={form.buyer_address} onChange={(e) => set('buyer_address', e.target.value)} /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field label={tx("City")}><input className="input" value={form.buyer_city} onChange={(e) => set('buyer_city', e.target.value)} /></Field>
-          <Field label={tx("Pincode")}><input className="input" inputMode="numeric" maxLength={6} value={form.buyer_pincode} onChange={(e) => set('buyer_pincode', e.target.value.replace(/\D/g, ''))} /></Field>
+          <Field label="City"><input className="input" value={form.buyer_city} onChange={(e) => set('buyer_city', e.target.value)} /></Field>
+          <Field label="Pincode"><input className="input" inputMode="numeric" maxLength={6} value={form.buyer_pincode} onChange={(e) => set('buyer_pincode', e.target.value.replace(/\D/g, ''))} /></Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label={tx("State")}>
+          <Field label="State">
             <select
               className="input"
               value={form.buyer_state_code}
               onChange={(e) => { set('buyer_state_code', e.target.value); set('pos_state_code', e.target.value); }}
             >
-              <option value="">{tx("Select...")}</option>
+              <option value="">Select...</option>
               {INDIAN_STATES.map((s) => (<option key={s.code} value={s.code}>{s.name} ({s.code})</option>))}
             </select>
           </Field>
-          <Field label={tx("Customer GSTIN (optional)")}><input className="input uppercase" maxLength={15} value={form.buyer_gstin} onChange={(e) => set('buyer_gstin', e.target.value)} /></Field>
+          <Field label="Customer GSTIN (optional)"><input className="input uppercase" maxLength={15} value={form.buyer_gstin} onChange={(e) => set('buyer_gstin', e.target.value)} /></Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label={tx("Phone (optional)")}><input className="input" value={form.buyer_phone} onChange={(e) => set('buyer_phone', e.target.value)} /></Field>
-          <Field label={tx("Email (optional)")}><input type="email" className="input" value={form.buyer_email} onChange={(e) => set('buyer_email', e.target.value)} /></Field>
+          <Field label="Phone (optional)"><input className="input" value={form.buyer_phone} onChange={(e) => set('buyer_phone', e.target.value)} /></Field>
+          <Field label="Email (optional)"><input type="email" className="input" value={form.buyer_email} onChange={(e) => set('buyer_email', e.target.value)} /></Field>
         </div>
       </div>
 
       {/* Trip */}
       <div className="card space-y-3">
-        <h2 className="font-semibold text-slate-800">{tx("Trip details")}</h2>
+        <h2 className="font-semibold text-slate-800">Trip details</h2>
         <div className="grid grid-cols-2 gap-3">
-          <Field label={tx("Invoice date")}><input type="date" className="input" max={todayISO()} value={form.invoice_date} onChange={(e) => set('invoice_date', e.target.value)} /></Field>
-          <Field label={tx("Trip type")}>
+          <Field label="Invoice date"><input type="date" className="input" max={todayISO()} value={form.invoice_date} onChange={(e) => set('invoice_date', e.target.value)} /></Field>
+          <Field label="Trip type">
             <select className="input" value={form.trip_type} onChange={(e) => set('trip_type', e.target.value)}>
               {TRIP_TYPES.map((t) => (<option key={t}>{t}</option>))}
             </select>
           </Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label={tx("Pickup (from)")}><input className="input" value={form.from} onChange={(e) => set('from', e.target.value)} placeholder={tx("Delhi")} /></Field>
-          <Field label={tx("Drop (to)")}><input className="input" value={form.to} onChange={(e) => set('to', e.target.value)} placeholder={tx("Haridwar")} /></Field>
+          <Field label="Pickup (from)"><input className="input" value={form.from} onChange={(e) => set('from', e.target.value)} placeholder="Delhi" /></Field>
+          <Field label="Drop (to)"><input className="input" value={form.to} onChange={(e) => set('to', e.target.value)} placeholder="Haridwar" /></Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label={tx("Trip start")}><input type="datetime-local" className="input" value={form.start_at} onChange={(e) => set('start_at', e.target.value)} /></Field>
-          <Field label={tx("Trip end")}><input type="datetime-local" className="input" value={form.end_at} onChange={(e) => set('end_at', e.target.value)} /></Field>
+          <Field label="Trip start"><input type="datetime-local" className="input" value={form.start_at} onChange={(e) => set('start_at', e.target.value)} /></Field>
+          <Field label="Trip end"><input type="datetime-local" className="input" value={form.end_at} onChange={(e) => set('end_at', e.target.value)} /></Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label={tx("Vehicle type")}>
-            <input className="input" list="vt-list" value={form.vehicle_type} onChange={(e) => set('vehicle_type', e.target.value)} placeholder={tx("Innova Crysta")} />
+          <Field label="Vehicle type">
+            <input className="input" list="vt-list" value={form.vehicle_type} onChange={(e) => set('vehicle_type', e.target.value)} placeholder="Innova Crysta" />
             <datalist id="vt-list">{vtypes.map((v) => (<option key={v} value={v} />))}</datalist>
           </Field>
-          <Field label={tx("Vehicle number")}><input className="input uppercase" value={form.vehicle_no} onChange={(e) => set('vehicle_no', e.target.value)} placeholder={tx("UK07AB1234")} /></Field>
+          <Field label="Vehicle number"><input className="input uppercase" value={form.vehicle_no} onChange={(e) => set('vehicle_no', e.target.value)} placeholder="UK07AB1234" /></Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label={tx("Driver name")}><input className="input" value={form.driver_name} onChange={(e) => set('driver_name', e.target.value)} /></Field>
-          <Field label={tx("Passenger / guest name")}><input className="input" value={form.passenger_name} onChange={(e) => set('passenger_name', e.target.value)} /></Field>
+          <Field label="Driver name"><input className="input" value={form.driver_name} onChange={(e) => set('driver_name', e.target.value)} /></Field>
+          <Field label="Passenger / guest name"><input className="input" value={form.passenger_name} onChange={(e) => set('passenger_name', e.target.value)} /></Field>
         </div>
         <div className="grid grid-cols-4 gap-3">
-          <Field label={tx("Opening km")}><input type="number" min="0" className="input" value={form.open_km} onChange={(e) => set('open_km', e.target.value)} /></Field>
-          <Field label={tx("Closing km")}><input type="number" min="0" className="input" value={form.close_km} onChange={(e) => set('close_km', e.target.value)} /></Field>
-          <Field label={tx("Total km")}><input className="input" value={totalKm} disabled /></Field>
-          <Field label={tx("Days")}><input type="number" min="1" max="60" className="input" value={form.days} onChange={(e) => set('days', e.target.value)} /></Field>
+          <Field label="Opening km"><input type="number" min="0" className="input" value={form.open_km} onChange={(e) => set('open_km', e.target.value)} /></Field>
+          <Field label="Closing km"><input type="number" min="0" className="input" value={form.close_km} onChange={(e) => set('close_km', e.target.value)} /></Field>
+          <Field label="Total km"><input className="input" value={totalKm} disabled /></Field>
+          <Field label="Days"><input type="number" min="1" max="60" className="input" value={form.days} onChange={(e) => set('days', e.target.value)} /></Field>
         </div>
-        <Field label={tx("Booking / PO reference (optional)")}><input className="input" value={form.booking_ref} onChange={(e) => set('booking_ref', e.target.value)} /></Field>
+        <Field label="Booking / PO reference (optional)"><input className="input" value={form.booking_ref} onChange={(e) => set('booking_ref', e.target.value)} /></Field>
       </div>
 
       {/* Charges */}
       <div className="card space-y-3">
-        <h2 className="font-semibold text-slate-800">{tx("Charges")}</h2>
+        <h2 className="font-semibold text-slate-800">Charges</h2>
         <div className="flex flex-wrap gap-2">
           {QUICK_ITEMS.map((q) => (
             <button key={q.desc} type="button" onClick={() => addItem(q.desc, q.negative)} className="rounded-full border border-slate-300 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50">
-              + {tx(q.desc)}
+              + {q.desc}
             </button>
           ))}
         </div>
@@ -469,18 +467,18 @@ export default function NewInvoicePage() {
         <div className="space-y-3">
           {items.map((it, i) => (
             <div key={i} className="rounded-xl border border-slate-200 p-3">
-              <input className="input" placeholder={tx("Description")} value={it.desc} onChange={(e) => setItem(i, { desc: e.target.value })} />
+              <input className="input" placeholder="Description" value={it.desc} onChange={(e) => setItem(i, { desc: e.target.value })} />
               <div className="mt-2 grid grid-cols-3 gap-2">
                 <div>
-                  <span className="text-xs text-slate-500">{tx("Qty")}</span>
+                  <span className="text-xs text-slate-500">Qty</span>
                   <input type="number" step="any" min="0" className="input" value={it.qty} onChange={(e) => setItem(i, { qty: e.target.value })} />
                 </div>
                 <div>
-                  <span className="text-xs text-slate-500">{tx("Rate (Rs.)")}{it.negative ? ' - enter as minus' : ''}</span>
+                  <span className="text-xs text-slate-500">Rate (Rs.){it.negative ? ' - enter as minus' : ''}</span>
                   <input type="number" step="any" className="input" value={it.rate} onChange={(e) => setItem(i, { rate: e.target.value })} />
                 </div>
                 <div>
-                  <span className="text-xs text-slate-500">{tx("Amount")}</span>
+                  <span className="text-xs text-slate-500">Amount</span>
                   <input className="input" disabled value={formatINR(lineAmount(it.qty, it.rate))} />
                 </div>
               </div>
@@ -488,47 +486,47 @@ export default function NewInvoicePage() {
                 {isTax ? (
                   <label className="flex items-center gap-2 text-xs text-slate-600">
                     <input type="checkbox" checked={it.taxable} onChange={(e) => setItem(i, { taxable: e.target.checked })} />
-                    {tx("GST applies to this charge")}</label>
+                    GST applies to this charge</label>
                 ) : <span />}
                 {items.length > 1 && (
-                  <button type="button" onClick={() => removeItem(i)} className="text-xs font-semibold text-red-600">{tx("Remove")}</button>
+                  <button type="button" onClick={() => removeItem(i)} className="text-xs font-semibold text-red-600">Remove</button>
                 )}
               </div>
             </div>
           ))}
         </div>
-        <button type="button" onClick={() => addItem()} className="btn-ghost w-full">{tx("+ Add another charge")}</button>
+        <button type="button" onClick={() => addItem()} className="btn-ghost w-full">+ Add another charge</button>
         {isTax && (
           <p className="text-xs text-slate-500">
-            {tx("Toll, parking and permit charges: whether GST applies depends on how they are billed (reimbursement or part of your fare). Confirm with your CA and untick GST for such lines if needed.")}</p>
+            Toll, parking and permit charges: whether GST applies depends on how they are billed (reimbursement or part of your fare). Confirm with your CA and untick GST for such lines if needed.</p>
         )}
       </div>
 
       {/* Tax */}
       {isTax && (
         <div className="card space-y-3">
-          <h2 className="font-semibold text-slate-800">{tx("GST")}</h2>
+          <h2 className="font-semibold text-slate-800">GST</h2>
           <div className="grid grid-cols-2 gap-3">
-            <Field label={tx("GST rate")}>
+            <Field label="GST rate">
               <select className="input" value={form.gst_rate} onChange={(e) => set('gst_rate', e.target.value)}>
                 {GST_RATES.map((r) => (<option key={r} value={r}>{r}%</option>))}
               </select>
             </Field>
-            <Field label={tx("SAC code")}>
+            <Field label="SAC code">
               <select className="input" value={form.sac} onChange={(e) => set('sac', e.target.value)}>
-                {SAC_OPTIONS.map((s) => (<option key={s.code} value={s.code}>{tx(s.label)}</option>))}
+                {SAC_OPTIONS.map((s) => (<option key={s.code} value={s.code}>{s.label}</option>))}
               </select>
             </Field>
           </div>
-          <Field label={tx("Place of supply (state)")}>
+          <Field label="Place of supply (state)">
             <select className="input" value={form.pos_state_code} onChange={(e) => set('pos_state_code', e.target.value)}>
               {INDIAN_STATES.map((s) => (<option key={s.code} value={s.code}>{s.name} ({s.code})</option>))}
             </select>
           </Field>
           <p className="text-xs text-slate-500">
             {totals.tax_type === 'IGST'
-              ? tx("Place of supply is in a different state, so IGST is charged.")
-              : tx("Same state as you, so CGST + SGST is charged.")}
+              ? "Place of supply is in a different state, so IGST is charged."
+              : "Same state as you, so CGST + SGST is charged."}
           </p>
         </div>
       )}
@@ -537,31 +535,31 @@ export default function NewInvoicePage() {
       <div className="card space-y-2 text-sm">
         {isTax ? (
           <>
-            <div className="flex justify-between"><span className="text-slate-500">{tx("Taxable value")}</span><span>{tx("Rs.")}{" "}{formatINR(totals.taxable_value)}</span></div>
-            {totals.non_taxable_value !== 0 && (<div className="flex justify-between"><span className="text-slate-500">{tx("Non-taxable")}</span><span>{tx("Rs.")}{" "}{formatINR(totals.non_taxable_value)}</span></div>)}
-            {totals.tax_type === 'CGST_SGST' && (<><div className="flex justify-between"><span className="text-slate-500">{tx("CGST @")}{" "}{totals.gst_rate / 2}%</span><span>{tx("Rs.")}{" "}{formatINR(totals.cgst)}</span></div><div className="flex justify-between"><span className="text-slate-500">{tx("SGST @")}{" "}{totals.gst_rate / 2}%</span><span>{tx("Rs.")}{" "}{formatINR(totals.sgst)}</span></div></>)}
-            {totals.tax_type === 'IGST' && (<div className="flex justify-between"><span className="text-slate-500">{tx("IGST @")}{" "}{totals.gst_rate}%</span><span>{tx("Rs.")}{" "}{formatINR(totals.igst)}</span></div>)}
+            <div className="flex justify-between"><span className="text-slate-500">Taxable value</span><span>Rs.{" "}{formatINR(totals.taxable_value)}</span></div>
+            {totals.non_taxable_value !== 0 && (<div className="flex justify-between"><span className="text-slate-500">Non-taxable</span><span>Rs.{" "}{formatINR(totals.non_taxable_value)}</span></div>)}
+            {totals.tax_type === 'CGST_SGST' && (<><div className="flex justify-between"><span className="text-slate-500">CGST @{" "}{totals.gst_rate / 2}%</span><span>Rs.{" "}{formatINR(totals.cgst)}</span></div><div className="flex justify-between"><span className="text-slate-500">SGST @{" "}{totals.gst_rate / 2}%</span><span>Rs.{" "}{formatINR(totals.sgst)}</span></div></>)}
+            {totals.tax_type === 'IGST' && (<div className="flex justify-between"><span className="text-slate-500">IGST @{" "}{totals.gst_rate}%</span><span>Rs.{" "}{formatINR(totals.igst)}</span></div>)}
           </>
         ) : (
-          <div className="flex justify-between"><span className="text-slate-500">{tx("Sub total")}</span><span>{tx("Rs.")}{" "}{formatINR(totals.subtotal)}</span></div>
+          <div className="flex justify-between"><span className="text-slate-500">Sub total</span><span>Rs.{" "}{formatINR(totals.subtotal)}</span></div>
         )}
-        {totals.round_off !== 0 && (<div className="flex justify-between"><span className="text-slate-500">{tx("Round off")}</span><span>{tx("Rs.")}{" "}{formatINR(totals.round_off)}</span></div>)}
-        <div className="flex justify-between border-t border-slate-200 pt-2 text-lg font-bold text-brand"><span>{tx("Total")}</span><span>{tx("Rs.")}{" "}{formatINR(totals.grand_total)}</span></div>
+        {totals.round_off !== 0 && (<div className="flex justify-between"><span className="text-slate-500">Round off</span><span>Rs.{" "}{formatINR(totals.round_off)}</span></div>)}
+        <div className="flex justify-between border-t border-slate-200 pt-2 text-lg font-bold text-brand"><span>Total</span><span>Rs.{" "}{formatINR(totals.grand_total)}</span></div>
 
         <div className="grid grid-cols-2 gap-3 pt-2">
-          <Field label={tx("Advance / amount received (optional)")}>
+          <Field label="Advance / amount received (optional)">
             <input type="number" min="0" step="any" className="input" value={form.amount_paid} onChange={(e) => set('amount_paid', e.target.value)} />
           </Field>
           <label className="flex items-end gap-2 pb-2 text-xs text-slate-600">
             <input type="checkbox" checked={form.include_duty_slip} onChange={(e) => set('include_duty_slip', e.target.checked)} />
-            {tx("Include duty slip page in the PDF")}</label>
+            Include duty slip page in the PDF</label>
         </div>
         <p className="text-xs text-slate-500">
-          {tx("Once issued, an invoice cannot be edited (as per GST practice). You can cancel it and use Duplicate to correct mistakes.")}</p>
+          Once issued, an invoice cannot be edited (as per GST practice). You can cancel it and use Duplicate to correct mistakes.</p>
       </div>
 
       <button type="submit" disabled={saving} className="btn-primary w-full">
-        {saving ? tx("Creating...") : isTax ? tx("Create tax invoice") : tx("Create trip bill")}
+        {saving ? "Creating..." : isTax ? "Create tax invoice" : "Create trip bill"}
       </button>
     </form>
   );

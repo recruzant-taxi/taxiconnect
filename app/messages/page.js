@@ -8,11 +8,9 @@ import { useSession } from '@/lib/hooks';
 import { formatTime } from '@/lib/format';
 import CardSkeleton from '@/components/Skeleton';
 import { usePolling } from '@/lib/usePolling';
-import { useT } from '@/lib/i18n/provider';
 
 // Har chat ek booking ya khali gaadi se judi hoti hai (ya general). Alag booking = alag chat.
 export default function MessagesPage() {
-  const tx = useT();
   const router = useRouter();
   const session = useSession();
   const [chats, setChats] = useState(undefined);
@@ -81,12 +79,12 @@ export default function MessagesPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-center text-lg font-bold text-slate-800">{tx("Chat")}</h1>
-      <div className="seg">{tab('all', 'Sab')}{tab('booking', 'Booking')}{tab('vehicle', 'Khali gaadi')}</div>
+      <h1 className="text-center text-lg font-bold text-slate-800">Chat</h1>
+      <div className="seg">{tab('all', "All")}{tab('booking', 'Booking')}{tab('vehicle', "Free vehicle")}</div>
       {error && <p className="rounded-2xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {shown.length === 0 ? (
         <div className="card text-center text-sm text-slate-500">
-          {tx("Abhi koi chat nahi hai. Market me kisi booking ya khali gaadi se Chat dabayein.")}</div>
+          No chats yet. Tap Chat on a booking or free vehicle in Market.</div>
       ) : (
         <div className="space-y-2">
           {shown.map((c) => {
@@ -94,12 +92,12 @@ export default function MessagesPage() {
             const tag = c.booking_id
               ? `${c.booking ? `TC${c.booking.booking_no || ''} · ${c.booking.from_city} → ${c.booking.to_city}` : 'Booking'}`
               : c.availability_id
-              ? `Khali gaadi${c.av ? ` · ${c.av.from_city}${c.av.to_city ? ` → ${c.av.to_city}` : ''}` : ''}`
+              ? `Free vehicle${c.av ? ` · ${c.av.from_city}${c.av.to_city ? ` → ${c.av.to_city}` : ''}` : ''}`
               : 'General';
             return (
               <Link key={c.key} href={href} className="card flex items-center justify-between gap-3 p-4">
                 <div className="min-w-0">
-                  <p className="font-semibold text-slate-800">{c.person?.full_name || tx("User")}</p>
+                  <p className="font-semibold text-slate-800">{c.person?.full_name || "User"}</p>
                   <p className="truncate text-xs font-semibold text-brand">{tag}</p>
                   <p className="truncate text-sm text-slate-500">{c.last.body}</p>
                 </div>

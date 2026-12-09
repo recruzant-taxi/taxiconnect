@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSession } from '@/lib/hooks';
 import InstallPrompt from '@/components/InstallPrompt';
-import { useT } from '@/lib/i18n/provider';
 
 const FEATURES = [
   {
@@ -13,25 +12,24 @@ const FEATURES = [
     text: 'GST invoices and trip bills in English, with duty slip and toll receipts merged into one PDF. Share on WhatsApp.',
   },
   {
-    title: 'Booking post karo',
-    text: 'Agent apni booking rate aur commission ke saath daalta hai, driver seedha accept karta hai.',
+    title: "Post a booking",
+    text: 'The agent posts a booking with the rate and commission, and a driver can accept it directly.',
   },
   {
-    title: 'Khali gaadi dikhao',
-    text: 'Driver apni khali gaadi ka route post kare, agent call ya chat karke booking de.',
+    title: "Show your free vehicle",
+    text: 'Drivers post the route of their free vehicle, and agents call or chat to give a booking.',
   },
   {
-    title: 'Sahi gaadi, sahi booking',
-    text: 'Sedan wale ko sedan ki hi booking milti hai, Innova wale ko Innova ki.',
+    title: 'The right vehicle, the right booking',
+    text: 'A sedan driver sees sedan bookings, an Innova driver sees Innova bookings.',
   },
   {
-    title: 'Saaf hisaab',
-    text: 'Commission ka record dono taraf se confirm hota hai, jhagda kam.',
+    title: "Clear accounts",
+    text: 'Commission records are confirmed by both sides, so there are fewer disputes.',
   },
 ];
 
 export default function Home() {
-  const tx = useT();
   const session = useSession();
   const router = useRouter();
 
@@ -43,17 +41,17 @@ export default function Home() {
     <div>
       <section className="rounded-3xl bg-brand px-6 py-10 text-white">
         <h1 className="text-3xl font-bold leading-tight">
-          {tx("Taxi business ka apna")}<span className="text-accent"> {" "}{tx("B2B marketplace")}</span>
+          {"Your taxi business's own"}<span className="text-accent"> {" "}B2B marketplace</span>
         </h1>
         <p className="mt-3 max-w-xl text-blue-100">
-          {tx("Agents, drivers, owners aur operators ek hi jagah. WhatsApp groups ke jhanjhat se chhutkara.")}</p>
+          Agents, drivers, owners and operators in one place. No more WhatsApp group hassles.</p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/login?mode=signup" className="btn-accent">
-            {tx("Free me shuru karein")}</Link>
+            Start for free</Link>
           <Link href="/login" className="btn border border-white/40 text-white hover:bg-white/10">
-            {tx("Login")}</Link>
+            Login</Link>
         </div>
-        <p className="mt-4 text-sm text-blue-200">{tx("3 mahine free trial, mahine me 5 rides.")}</p>
+        <p className="mt-4 text-sm text-blue-200">3 months free trial, 5 rides per month.</p>
       </section>
 
       <div className="mt-6"><InstallPrompt /></div>
@@ -61,8 +59,8 @@ export default function Home() {
       <section className="mt-6 grid gap-4 sm:grid-cols-2">
         {FEATURES.map((f) => (
           <div key={f.title} className="card">
-            <h2 className="font-semibold text-brand">{tx(f.title)}</h2>
-            <p className="mt-1 text-sm text-slate-600">{tx(f.text)}</p>
+            <h2 className="font-semibold text-brand">{f.title}</h2>
+            <p className="mt-1 text-sm text-slate-600">{f.text}</p>
           </div>
         ))}
       </section>

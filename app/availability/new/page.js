@@ -8,10 +8,8 @@ import { useSession, useProfile } from '@/lib/hooks';
 import { VEHICLE_ROLES } from '@/lib/labels';
 import { toLocalInputValue } from '@/lib/format';
 import { geocode } from '@/lib/maps';
-import { useT } from '@/lib/i18n/provider';
 
 export default function NewAvailabilityPage() {
-  const tx = useT();
   const router = useRouter();
   const session = useSession();
   const { profile } = useProfile(session);
@@ -52,17 +50,17 @@ export default function NewAvailabilityPage() {
   }, [session]);
 
   if (session === undefined || (session && (profile === undefined || vehicles === undefined))) {
-    return <p className="py-10 text-center text-slate-500">{tx("Load ho raha hai...")}</p>;
+    return <p className="py-10 text-center text-slate-500">Loading...</p>;
   }
   if (!session) return null;
   if (!profile) {
-    return <div className="card text-sm text-slate-700">{tx("Profile abhi load nahi hui. Page refresh karein.")}</div>;
+    return <div className="card text-sm text-slate-700">Profile has not loaded yet. Please refresh the page.</div>;
   }
   if (vehicles.length === 0) {
     return (
       <div className="card space-y-3 text-sm text-slate-700">
-        <p>{tx("Khali gaadi post karne ke liye pehle koi gaadi add karni hogi aur admin se approve karwani hogi.")}</p>
-        <Link href="/vehicles" className="btn-primary">{tx("Meri gaadiyan")}</Link>
+        <p>To post a free vehicle, first add a vehicle and get it approved by the admin.</p>
+        <Link href="/vehicles" className="btn-primary">My vehicles</Link>
       </div>
     );
   }
@@ -78,25 +76,25 @@ export default function NewAvailabilityPage() {
     setError('');
 
     if (!form.vehicle_id) {
-      setError(tx("Gaadi chunein."));
+      setError("Select a vehicle.");
       return;
     }
     if (!form.from_city.trim()) {
-      setError(tx("Gaadi abhi kis shehar me khadi hai, wo likhein."));
+      setError("Enter the city where the vehicle is currently standing.");
       return;
     }
     const from = new Date(form.available_from);
     const till = new Date(form.available_till);
     if (Number.isNaN(from.getTime()) || Number.isNaN(till.getTime())) {
-      setError(tx("Date aur time sahi bharein."));
+      setError("Enter a valid date and time.");
       return;
     }
     if (till <= from) {
-      setError(tx("Khatam hone ka time shuru hone ke baad ka hona chahiye."));
+      setError("The end time must be after the start time.");
       return;
     }
     if (till <= new Date()) {
-      setError(tx("Khatam hone ka time aage ka hona chahiye."));
+      setError("The end time must be in the future.");
       return;
     }
 
@@ -131,10 +129,10 @@ export default function NewAvailabilityPage() {
   return (
     <div className="mx-auto max-w-md">
       <form onSubmit={handleSubmit} className="card space-y-4">
-        <h1 className="text-xl font-bold text-brand">{tx("Khali gaadi post karein")}</h1>
+        <h1 className="text-xl font-bold text-brand">Post free vehicle</h1>
 
         <div>
-          <label className="label" htmlFor="vehicle">{tx("Kaun si gaadi?")}</label>
+          <label className="label" htmlFor="vehicle">Which vehicle?</label>
           <select
             id="vehicle"
             className="input"
@@ -142,7 +140,7 @@ export default function NewAvailabilityPage() {
             onChange={(e) => setField('vehicle_id', e.target.value)}
             required
           >
-            <option value="">{tx("Chunein...")}</option>
+            <option value="">Select...</option>
             {vehicles.map((v) => (
               <option key={v.id} value={v.id}>
                 {typeName(v.vehicle_type_id)} - {v.reg_number}
@@ -152,31 +150,31 @@ export default function NewAvailabilityPage() {
         </div>
 
         <div>
-          <label className="label" htmlFor="from_city">{tx("Gaadi abhi kahan khadi hai?")}</label>
+          <label className="label" htmlFor="from_city">Where is the vehicle right now?</label>
           <input
             id="from_city"
             className="input"
             value={form.from_city}
             onChange={(e) => setField('from_city', e.target.value)}
-            placeholder={tx("jaise Delhi")}
+            placeholder="e.g. Delhi"
             required
           />
         </div>
 
         <div>
-          <label className="label" htmlFor="to_city">{tx("Kahan jaana hai? (optional)")}</label>
+          <label className="label" htmlFor="to_city">Where to go? (optional)</label>
           <input
             id="to_city"
             className="input"
             value={form.to_city}
             onChange={(e) => setField('to_city', e.target.value)}
-            placeholder={tx("jaise Haridwar. Khali chhodo to kahin bhi")}
+            placeholder="e.g. Haridwar. Leave empty for anywhere"
           />
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="label" htmlFor="from">{tx("Kab se available?")}</label>
+            <label className="label" htmlFor="from">Available from when?</label>
             <input
               id="from"
               type="datetime-local"
@@ -187,7 +185,7 @@ export default function NewAvailabilityPage() {
             />
           </div>
           <div>
-            <label className="label" htmlFor="till">{tx("Kab tak available?")}</label>
+            <label className="label" htmlFor="till">Available until when?</label>
             <input
               id="till"
               type="datetime-local"
@@ -200,7 +198,7 @@ export default function NewAvailabilityPage() {
         </div>
 
         <div>
-          <label className="label" htmlFor="price">{tx("Expected rate (optional)")}</label>
+          <label className="label" htmlFor="price">Expected rate (optional)</label>
           <input
             id="price"
             type="number"
@@ -214,21 +212,21 @@ export default function NewAvailabilityPage() {
         </div>
 
         <div>
-          <label className="label" htmlFor="note">{tx("Note (optional)")}</label>
+          <label className="label" htmlFor="note">Note (optional)</label>
           <textarea
             id="note"
             rows={2}
             className="input"
             value={form.note}
             onChange={(e) => setField('note', e.target.value)}
-            placeholder={tx("jaise CNG hai, carrier hai")}
+            placeholder="e.g. has CNG, has carrier"
           />
         </div>
 
         {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
         <button type="submit" disabled={saving} className="btn-primary w-full">
-          {saving ? tx("Post ho raha hai...") : tx("Post karein")}
+          {saving ? "Posting..." : "Post"}
         </button>
       </form>
     </div>

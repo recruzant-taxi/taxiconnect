@@ -76,7 +76,7 @@ export default function NotificationBell({ userId }) {
   return (
     <Link
       href="/notifications"
-      aria-label={count ? `${count} nayi notification` : 'Notifications'}
+      aria-label={count ? `${count} new notification${count > 1 ? 's' : ''}` : 'Notifications'}
       className="relative flex h-9 w-9 items-center justify-center rounded-full bg-surface text-slate-600 hover:bg-slate-200"
     >
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

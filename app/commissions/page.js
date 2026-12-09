@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/hooks';
 import { formatDateTime, formatMoney } from '@/lib/format';
-import { useT } from '@/lib/i18n/provider';
 
 const STATUS = {
   pending: { text: 'Pending', cls: 'bg-amber-100 text-amber-800' },
@@ -15,7 +14,6 @@ const STATUS = {
 };
 
 export default function CommissionsPage() {
-  const tx = useT();
   const router = useRouter();
   const session = useSession();
   const [rows, setRows] = useState(undefined);
@@ -46,7 +44,7 @@ export default function CommissionsPage() {
   }, [session]);
 
   if (session === undefined || (session && rows === undefined)) {
-    return <p className="py-10 text-center text-slate-500">{tx("Load ho raha hai...")}</p>;
+    return <p className="py-10 text-center text-slate-500">Loading...</p>;
   }
   if (!session) return null;
 
@@ -55,19 +53,18 @@ export default function CommissionsPage() {
   const toReceive = rows.filter((r) => r.receiver_id === me);
 
   const Card = ({ r, mode }) => {
-  const tx = useT();
     const b = bookings[r.booking_id];
     const st = STATUS[r.status];
     return (
       <Link href={`/bookings/${r.booking_id}`} className="card flex items-center justify-between gap-3 hover:border-brand">
         <div>
-          <p className="font-semibold text-slate-800">{b ? `${b.from_city} → ${b.to_city}` : tx("Booking")}</p>
-          <p className="text-xs text-slate-500">{b?.booking_no ? tx("TC{0} · ", [b.booking_no]) : ''}{b ? formatDateTime(b.pickup_time) : ''}</p>
-          <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${st.cls}`}>{tx(st.text)}</span>
+          <p className="font-semibold text-slate-800">{b ? `${b.from_city} → ${b.to_city}` : "Booking"}</p>
+          <p className="text-xs text-slate-500">{b?.booking_no ? `TC${b.booking_no} · ` : ''}{b ? formatDateTime(b.pickup_time) : ''}</p>
+          <span className={`mt-1 inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold ${st.cls}`}>{st.text}</span>
         </div>
         <div className="text-right">
           <p className="text-lg font-bold text-brand">{formatMoney(r.amount)}</p>
-          <p className="text-xs text-slate-500">{mode === 'pay' ? tx("You pay") : tx("You receive")}</p>
+          <p className="text-xs text-slate-500">{mode === 'pay' ? "You pay" : "You receive"}</p>
         </div>
       </Link>
     );
@@ -75,17 +72,17 @@ export default function CommissionsPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-brand">{tx("Commissions")}</h1>
+      <h1 className="text-2xl font-bold text-brand">Commissions</h1>
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       <section className="space-y-3">
-        <h2 className="text-lg font-bold text-slate-800">{tx("To receive (")}{toReceive.length})</h2>
-        {toReceive.length === 0 ? <div className="card text-center text-sm text-slate-500">{tx("Nothing here.")}</div> : toReceive.map((r) => <Card key={r.id} r={r} mode="get" />)}
+        <h2 className="text-lg font-bold text-slate-800">To receive ({toReceive.length})</h2>
+        {toReceive.length === 0 ? <div className="card text-center text-sm text-slate-500">Nothing here.</div> : toReceive.map((r) => <Card key={r.id} r={r} mode="get" />)}
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-bold text-slate-800">{tx("To pay (")}{toPay.length})</h2>
-        {toPay.length === 0 ? <div className="card text-center text-sm text-slate-500">{tx("Nothing here.")}</div> : toPay.map((r) => <Card key={r.id} r={r} mode="pay" />)}
+        <h2 className="text-lg font-bold text-slate-800">To pay ({toPay.length})</h2>
+        {toPay.length === 0 ? <div className="card text-center text-sm text-slate-500">Nothing here.</div> : toPay.map((r) => <Card key={r.id} r={r} mode="pay" />)}
       </section>
     </div>
   );

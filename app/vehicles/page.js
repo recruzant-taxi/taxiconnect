@@ -12,14 +12,12 @@ import {
   VEHICLE_ROLES,
   isValidRegNumber,
 } from '@/lib/labels';
-import { useT } from '@/lib/i18n/provider';
 
 const MAX_FILE_MB = 5;
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
 const EMPTY_FORM = { vehicle_type_id: '', reg_number: '', model_name: '', features: [], rc: null };
 
 export default function VehiclesPage() {
-  const tx = useT();
   const router = useRouter();
   const session = useSession();
   const { profile } = useProfile(session);
@@ -62,11 +60,11 @@ export default function VehiclesPage() {
   }, [loadAll]);
 
   if (session === undefined || (session && profile === undefined)) {
-    return <p className="py-10 text-center text-slate-500">{tx("Load ho raha hai...")}</p>;
+    return <p className="py-10 text-center text-slate-500">Loading...</p>;
   }
   if (!session) return null;
   if (!profile) {
-    return <div className="card text-sm text-slate-700">{tx("Profile abhi load nahi hui. Page refresh karein.")}</div>;
+    return <div className="card text-sm text-slate-700">Profile has not loaded yet. Please refresh the page.</div>;
   }
 
   const typeName = (id) => types.find((t) => t.id === id)?.name || '';
@@ -84,24 +82,24 @@ export default function VehiclesPage() {
 
     const reg = form.reg_number.toUpperCase().replace(/[\s-]/g, '');
     if (!form.vehicle_type_id) {
-      setMsg({ type: 'err', text: tx("Gaadi ka type chunein.") });
+      setMsg({ type: 'err', text: "Select the vehicle type." });
       return;
     }
     if (!isValidRegNumber(reg)) {
-      setMsg({ type: 'err', text: tx("Gaadi ka number sahi likhein, jaise UK07AB1234.") });
+      setMsg({ type: 'err', text: "Enter a valid vehicle number, like UK07AB1234." });
       return;
     }
     const file = form.rc;
     if (!file) {
-      setMsg({ type: 'err', text: tx("RC ki photo ya PDF upload karna zaroori hai.") });
+      setMsg({ type: 'err', text: "Uploading a photo or PDF of the RC is required." });
       return;
     }
     if (!ALLOWED_TYPES.includes(file.type)) {
-      setMsg({ type: 'err', text: tx("RC sirf JPG, PNG ya PDF me upload karein.") });
+      setMsg({ type: 'err', text: "Upload the RC only as JPG, PNG or PDF." });
       return;
     }
     if (file.size > MAX_FILE_MB * 1024 * 1024) {
-      setMsg({ type: 'err', text: tx("RC file {0} MB se chhoti honi chahiye.", [MAX_FILE_MB]) });
+      setMsg({ type: 'err', text: `RC file must be smaller than ${MAX_FILE_MB} MB.` });
       return;
     }
 
@@ -115,7 +113,7 @@ export default function VehiclesPage() {
       .upload(path, file, { contentType: file.type });
     if (upErr) {
       setSaving(false);
-      setMsg({ type: 'err', text: tx("RC upload nahi hui: {0}", [upErr.message]) });
+      setMsg({ type: 'err', text: `RC upload failed: ${upErr.message}` });
       return;
     }
 
@@ -132,7 +130,7 @@ export default function VehiclesPage() {
     if (error) {
       await supabase.storage.from('rc-photos').remove([path]);
       if (error.code === '23505') {
-        setMsg({ type: 'err', text: tx("Yeh gaadi number pehle se registered hai.") });
+        setMsg({ type: 'err', text: "This vehicle number is already registered." });
       } else {
         setMsg({ type: 'err', text: error.message });
       }
@@ -142,34 +140,34 @@ export default function VehiclesPage() {
     setForm(EMPTY_FORM);
     setFileKey((k) => k + 1);
     setShowForm(false);
-    setMsg({ type: 'ok', text: tx("Gaadi add ho gayi. Admin approve karega tab aap booking le paoge.") });
+    setMsg({ type: 'ok', text: "Vehicle added. You can take bookings once the admin approves it." });
     await loadAll();
   }
 
   async function deleteVehicle(id) {
-    if (!window.confirm(tx("Is gaadi ko hatana hai?"))) return;
+    if (!window.confirm("Remove this vehicle?")) return;
     const { error } = await supabase.from('vehicles').delete().eq('id', id);
     if (error) {
       setMsg({ type: 'err', text: error.message });
       return;
     }
-    setMsg({ type: 'ok', text: tx("Gaadi hata di gayi.") });
+    setMsg({ type: 'ok', text: "Vehicle removed." });
     await loadAll();
   }
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-brand">{tx("Meri gaadiyan")}</h1>
+        <h1 className="text-2xl font-bold text-brand">My vehicles</h1>
         {!showForm && (
           <button onClick={() => { setShowForm(true); setMsg(null); }} className="btn-primary">
-            {tx("+ Gaadi add karein")}</button>
+            + Add vehicle</button>
         )}
       </div>
 
       <Link href="/documents" className="flex items-center justify-between rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-        <span>{tx("Insurance, PUC, Permit aur RC ki expiry date jodein, renewal se pehle reminder milega.")}</span>
-        <span className="ml-3 font-semibold underline">{tx("Documents")}</span>
+        <span>Add the expiry dates of Insurance, PUC, Permit and RC to get reminders before renewal.</span>
+        <span className="ml-3 font-semibold underline">Documents</span>
       </Link>
 
       {msg && (
@@ -178,16 +176,16 @@ export default function VehiclesPage() {
             msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'
           }`}
         >
-          {tx(msg.text)}
+          {msg.text}
         </p>
       )}
 
       {showForm && (
         <form onSubmit={addVehicle} className="card space-y-4">
-          <h2 className="text-lg font-semibold text-slate-800">{tx("Nayi gaadi")}</h2>
+          <h2 className="text-lg font-semibold text-slate-800">New vehicle</h2>
 
           <div>
-            <label className="label" htmlFor="vtype">{tx("Gaadi ka type")}</label>
+            <label className="label" htmlFor="vtype">Vehicle type</label>
             <select
               id="vtype"
               className="input"
@@ -195,41 +193,41 @@ export default function VehiclesPage() {
               onChange={(e) => setForm((f) => ({ ...f, vehicle_type_id: e.target.value }))}
               required
             >
-              <option value="">{tx("Chunein...")}</option>
+              <option value="">Select...</option>
               {types.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.name} ({t.seats} {" "}{tx("seater)")}</option>
+                  {t.name} ({t.seats} {" "}seater)</option>
               ))}
             </select>
             <p className="mt-1 text-xs text-slate-500">
-              {tx("Admin approve karne ke baad type aur number badal nahi sakte, isliye sahi chunein.")}</p>
+              After admin approval you cannot change the type and number, so choose carefully.</p>
           </div>
 
           <div>
-            <label className="label" htmlFor="reg">{tx("Gaadi ka number")}</label>
+            <label className="label" htmlFor="reg">Vehicle number</label>
             <input
               id="reg"
               className="input uppercase"
               value={form.reg_number}
               onChange={(e) => setForm((f) => ({ ...f, reg_number: e.target.value }))}
-              placeholder={tx("UK07AB1234")}
+              placeholder="UK07AB1234"
               required
             />
           </div>
 
           <div>
-            <label className="label" htmlFor="model">{tx("Model (optional)")}</label>
+            <label className="label" htmlFor="model">Model (optional)</label>
             <input
               id="model"
               className="input"
               value={form.model_name}
               onChange={(e) => setForm((f) => ({ ...f, model_name: e.target.value }))}
-              placeholder={tx("jaise Swift Dzire 2021")}
+              placeholder="e.g. Swift Dzire 2021"
             />
           </div>
 
           <div>
-            <span className="label">{tx("Khaas suvidhayen")}</span>
+            <span className="label">Special features</span>
             <div className="flex flex-wrap gap-2">
               {FEATURE_OPTIONS.map((f) => (
                 <label
@@ -243,14 +241,14 @@ export default function VehiclesPage() {
                     checked={form.features.includes(f.key)}
                     onChange={() => toggleFeature(f.key)}
                   />
-                  {tx(f.label)}
+                  {f.label}
                 </label>
               ))}
             </div>
           </div>
 
           <div>
-            <label className="label" htmlFor="rc">{tx("RC (photo ya PDF)")}</label>
+            <label className="label" htmlFor="rc">RC (photo or PDF)</label>
             <input
               key={fileKey}
               id="rc"
@@ -263,14 +261,14 @@ export default function VehiclesPage() {
 
           <div className="flex gap-2">
             <button type="submit" disabled={saving} className="btn-primary flex-1">
-              {saving ? tx("Save ho raha hai...") : tx("Gaadi save karein")}
+              {saving ? "Saving..." : "Save vehicle"}
             </button>
             <button
               type="button"
               onClick={() => { setShowForm(false); setForm(EMPTY_FORM); setFileKey((k) => k + 1); }}
               className="btn-ghost"
             >
-              {tx("Cancel")}</button>
+              Cancel</button>
           </div>
         </form>
       )}
@@ -278,10 +276,10 @@ export default function VehiclesPage() {
       {loadError && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{loadError}</p>}
 
       {vehicles === undefined ? (
-        <p className="py-6 text-center text-slate-500">{tx("Load ho raha hai...")}</p>
+        <p className="py-6 text-center text-slate-500">Loading...</p>
       ) : vehicles.length === 0 ? (
         <div className="card text-center text-sm text-slate-500">
-          {tx("Abhi koi gaadi add nahi hai. Upar se pehli gaadi add karein.")}</div>
+          No vehicle added yet. Add your first vehicle above.</div>
       ) : (
         <div className="space-y-3">
           {vehicles.map((v) => {
@@ -296,14 +294,14 @@ export default function VehiclesPage() {
                       {v.model_name ? ` · ${v.model_name}` : ''}
                     </p>
                   </div>
-                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${st.cls}`}>{tx(st.text)}</span>
+                  <span className={`rounded-full px-3 py-1 text-xs font-semibold ${st.cls}`}>{st.text}</span>
                 </div>
 
                 {v.features?.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {v.features.map((k) => (
                       <span key={k} className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs text-slate-600">
-                        {tx(FEATURE_LABELS[k]) || k}
+                        {FEATURE_LABELS[k] || k}
                       </span>
                     ))}
                   </div>
@@ -311,19 +309,19 @@ export default function VehiclesPage() {
 
                 {v.status === 'pending' && (
                   <div className="mt-3 flex items-center justify-between gap-3">
-                    <p className="text-xs text-amber-700">{tx("Admin RC check karke approve karega.")}</p>
+                    <p className="text-xs text-amber-700">Admin will check the RC and approve.</p>
                     <button onClick={() => deleteVehicle(v.id)} className="text-xs font-semibold text-red-600">
-                      {tx("Hatayein")}</button>
+                      Remove</button>
                   </div>
                 )}
                 {v.status === 'approved' && (
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Link href="/availability/new" className="btn-accent">
-                      {tx("Khali gaadi post karein")}</Link>
+                      Post free vehicle</Link>
                   </div>
                 )}
                 {v.status === 'blocked' && (
-                  <p className="mt-3 text-xs text-red-600">{tx("Yeh gaadi block hai. Admin se sampark karein.")}</p>
+                  <p className="mt-3 text-xs text-red-600">This vehicle is blocked. Contact the admin.</p>
                 )}
               </div>
             );

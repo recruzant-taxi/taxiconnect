@@ -15,15 +15,15 @@ export async function POST(request) {
   const user = await userFromRequest(request);
   if (!user) return NextResponse.json({ error: 'Please log in again.' }, { status: 401 });
   if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json({ error: 'Auto-detect abhi chalu nahi hai. Dates khud bharein.' }, { status: 503 });
+    return NextResponse.json({ error: 'Auto-detect is not available right now. Please enter the dates yourself.' }, { status: 503 });
   }
 
   const body = await request.json().catch(() => null);
   if (!body || !DOC_TYPES[body.doc_type] || !ALLOWED.includes(body.media_type) || typeof body.data !== 'string') {
-    return NextResponse.json({ error: 'File sahi nahi hai.' }, { status: 400 });
+    return NextResponse.json({ error: 'The file is not valid.' }, { status: 400 });
   }
   if (body.data.length > 4_200_000) {
-    return NextResponse.json({ error: 'File badi hai (3 MB se chhoti rakhein). Dates khud bharein.' }, { status: 413 });
+    return NextResponse.json({ error: 'The file is too large (keep it under 3 MB). Please enter the dates yourself.' }, { status: 413 });
   }
 
   const label = DOC_TYPES[body.doc_type].label;
@@ -56,10 +56,10 @@ export async function POST(request) {
       }),
     });
   } catch {
-    return NextResponse.json({ error: 'Auto-detect nahi ho paaya. Dates khud bharein.' }, { status: 502 });
+    return NextResponse.json({ error: "Auto-detect failed. Please enter the dates yourself." }, { status: 502 });
   }
   if (!res.ok) {
-    return NextResponse.json({ error: 'Auto-detect nahi ho paaya. Dates khud bharein.' }, { status: 502 });
+    return NextResponse.json({ error: "Auto-detect failed. Please enter the dates yourself." }, { status: 502 });
   }
 
   const out = await res.json();

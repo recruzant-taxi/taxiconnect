@@ -6,7 +6,6 @@ import PwaRegister from '@/components/PwaRegister';
 import BottomNav from '@/components/BottomNav';
 import ExpiryBanner from '@/components/ExpiryBanner';
 import NavProgress from '@/components/NavProgress';
-import { LanguageProvider } from '@/lib/i18n/provider';
 
 export const metadata = {
   title: 'TaxiConnect India',
@@ -29,13 +28,10 @@ export const viewport = {
   themeColor: '#0B3A8F',
 };
 
-// Layout static rakha hai (cookies() nahi), taaki har page badalne par server tak na jana pade.
-// Language browser me cookie se padhi jati hai (LanguageProvider).
 export default function RootLayout({ children }) {
   return (
     <html lang="en-IN">
       <body>
-        <LanguageProvider>
           <NavProgress />
           <PwaRegister />
           <Navbar />
@@ -50,7 +46,6 @@ export default function RootLayout({ children }) {
             TaxiConnect India
           </footer>
           <BottomNav />
-        </LanguageProvider>
       </body>
     </html>
   );

@@ -8,15 +8,14 @@ import { useSession } from '@/lib/hooks';
 import { BOOKING_STATUS, UUID_RE } from '@/lib/labels';
 import { formatDateTime, formatMoney, formatTime } from '@/lib/format';
 import MapModal from '@/components/MapModal';
-import { useT } from '@/lib/i18n/provider';
 import { usePolling } from '@/lib/usePolling';
 
 const PAY_TEXT = {
-  requested: 'Payment link bheja gaya',
-  paid_held: 'Payment ho gaya (safe hold me)',
-  released: 'Agent ko release ho gaya',
-  refunded: 'Wapas (refund) ho gaya',
-  forfeited: 'Commission wapas nahi hua',
+  requested: "Payment link sent",
+  paid_held: "Paid (held safely)",
+  released: "Released to the agent",
+  refunded: "Refunded",
+  forfeited: "Commission not refunded",
   cancelled: 'Cancel',
 };
 
@@ -39,7 +38,6 @@ function MessageBody({ body, mine, label }) {
 }
 
 export default function ChatThreadPage() {
-  const tx = useT();
   const { userId } = useParams();
   const router = useRouter();
   const session = useSession();
@@ -179,9 +177,9 @@ export default function ChatThreadPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ctx, session]);
 
-  if (!valid) return <div className="card text-sm text-slate-700">{tx("Yeh chat link sahi nahi hai.")}</div>;
+  if (!valid) return <div className="card text-sm text-slate-700">This chat link is not valid.</div>;
   if (session === undefined || !ctx || (session && msgs === undefined)) {
-    return <p className="py-10 text-center text-slate-500">{tx("Load ho raha hai...")}</p>;
+    return <p className="py-10 text-center text-slate-500">Loading...</p>;
   }
   if (!session) return null;
 
@@ -226,9 +224,9 @@ export default function ChatThreadPage() {
     return true;
   }
   const sendPaymentLink = () =>
-    rpcAction('request_payment', { p_booking: ctx.booking, p_driver: userId }, tx('Payment link driver ko bhej diya gaya.'));
+    rpcAction('request_payment', { p_booking: ctx.booking, p_driver: userId }, "The payment link was sent to the driver.");
   async function assignDriver() {
-    if (!window.confirm(tx('Is driver ko booking assign karni hai?'))) return;
+    if (!window.confirm("Assign the booking to this driver?")) return;
     setActBusy('assign');
     setActMsg(null);
     const { error: err } = await supabase.rpc('assign_booking', { p_request_id: request.id });
@@ -239,7 +237,7 @@ export default function ChatThreadPage() {
     }
     await supabase.rpc('share_customer_details', { p_booking: ctx.booking });
     setActBusy('');
-    setActMsg({ type: 'ok', text: tx('Booking assign ho gayi. Customer ki details driver ko chat me bhej di gayi.') });
+    setActMsg({ type: 'ok', text: "Booking assigned. The customer details were sent to the driver in chat." });
     await Promise.all([loadBooking(), load()]);
   }
 
@@ -251,8 +249,8 @@ export default function ChatThreadPage() {
   return (
     <div className="flex flex-col gap-3">
       <div>
-        <Link href="/messages" className="text-sm text-brand">{tx("← Chat")}</Link>
-        <h1 className="text-xl font-bold text-slate-800">{other?.full_name || tx("User")}</h1>
+        <Link href="/messages" className="text-sm text-brand">← Chat</Link>
+        <h1 className="text-xl font-bold text-slate-800">{other?.full_name || "User"}</h1>
         {other?.city && <p className="text-xs text-slate-500">{other.city}</p>}
       </div>
 
@@ -260,60 +258,60 @@ export default function ChatThreadPage() {
         <div className="card space-y-2 p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold text-slate-500">
-              {tx("ID: TC")}{booking.booking_no} · {round ? tx("Round Trip") : tx("One Way")}
+              ID: TC{booking.booking_no} · {round ? "Round Trip" : "One Way"}
             </p>
-            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${st.cls}`}>{tx(st.text)}</span>
+            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${st.cls}`}>{st.text}</span>
           </div>
           <p className="font-bold text-slate-800">{booking.from_city} {round ? '⇄' : '→'} {booking.to_city}</p>
           <p className="text-xs font-semibold text-red-500">{formatDateTime(booking.pickup_time)}</p>
           <div className="grid grid-cols-3 gap-2">
-            <div className="stat"><p className="text-sm font-bold">{formatMoney(booking.total_amount)}</p><p className="text-[11px] text-slate-500">{tx("Total")}</p></div>
-            <div className="stat"><p className="text-sm font-bold text-green-700">{formatMoney(booking.driver_rate)}</p><p className="text-[11px] text-slate-500">{tx("Driver ka rate")}</p></div>
-            <div className="stat"><p className="text-sm font-bold text-red-500">{formatMoney(booking.commission)}</p><p className="text-[11px] text-slate-500">{tx("Commission")}</p></div>
+            <div className="stat"><p className="text-sm font-bold">{formatMoney(booking.total_amount)}</p><p className="text-[11px] text-slate-500">Total</p></div>
+            <div className="stat"><p className="text-sm font-bold text-green-700">{formatMoney(booking.driver_rate)}</p><p className="text-[11px] text-slate-500">Driver rate</p></div>
+            <div className="stat"><p className="text-sm font-bold text-red-500">{formatMoney(booking.commission)}</p><p className="text-[11px] text-slate-500">Commission</p></div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => setMapOpen(true)} className="btn-ghost px-3 py-2 text-xs">{tx("Map dekhein")}</button>
-            <Link href={`/bookings/${booking.id}`} className="btn-ghost px-3 py-2 text-xs">{tx("Booking dekhein")}</Link>
+            <button onClick={() => setMapOpen(true)} className="btn-ghost px-3 py-2 text-xs">View map</button>
+            <Link href={`/bookings/${booking.id}`} className="btn-ghost px-3 py-2 text-xs">View booking</Link>
             {!iAmAgent && booking.status === 'open' && (
-              <Link href={`/bookings/${booking.id}#accept`} className="btn-primary px-3 py-2 text-xs">{tx("Accept karein")}</Link>
+              <Link href={`/bookings/${booking.id}#accept`} className="btn-primary px-3 py-2 text-xs">Accept</Link>
             )}
             {iAmAgent && booking.status === 'open' && (
-              <Link href={`/bookings/${booking.id}/edit`} className="btn-dark px-3 py-2 text-xs">{tx("Edit")}</Link>
+              <Link href={`/bookings/${booking.id}/edit`} className="btn-dark px-3 py-2 text-xs">Edit</Link>
             )}
             {booking.status !== 'open' && (
-              <Link href={`/bookings/${booking.id}#payment`} className="btn-dark px-3 py-2 text-xs">{tx("Payment")}</Link>
+              <Link href={`/bookings/${booking.id}#payment`} className="btn-dark px-3 py-2 text-xs">Payment</Link>
             )}
           </div>
 
           {payment && (
             <p className="rounded-xl bg-surface px-3 py-2 text-xs font-semibold text-slate-700">
-              {tx("Payment:")} {tx(PAY_TEXT[payment.status] || payment.status)} · {formatMoney(payment.amount)}
+              Payment: {PAY_TEXT[payment.status] || payment.status} · {formatMoney(payment.amount)}
             </p>
           )}
 
           {iAmAgent && booking.status === 'open' && (
             <div className="space-y-2 rounded-2xl bg-amber-50 p-3">
-              <p className="text-xs font-semibold text-amber-900">{tx("Is driver ke saath aage badhein:")}</p>
+              <p className="text-xs font-semibold text-amber-900">Proceed with this driver:</p>
               <div className="flex flex-wrap gap-2">
                 {Number(booking.commission) > 0 && (!payment || payment.status === 'requested') && (
                   <button onClick={sendPaymentLink} disabled={actBusy === 'request_payment'} className="btn-primary px-3 py-2 text-xs">
-                    {payment ? tx("Payment link dobara bhejein") : tx("Payment details share karein")}
+                    {payment ? "Resend payment link" : "Share payment details"}
                   </button>
                 )}
                 {request ? (
-                  <button onClick={assignDriver} disabled={actBusy === 'assign'} className="btn-dark px-3 py-2 text-xs">{tx("Assign karein")}</button>
+                  <button onClick={assignDriver} disabled={actBusy === 'assign'} className="btn-dark px-3 py-2 text-xs">Assign</button>
                 ) : (
-                  <span className="text-xs text-amber-800">{tx("Driver ne abhi booking accept nahi ki, isliye assign abhi nahi ho sakta.")}</span>
+                  <span className="text-xs text-amber-800">The driver has not accepted the booking yet, so assignment is not possible right now.</span>
                 )}
               </div>
             </div>
           )}
 
           {!iAmAgent && booking.status === 'open' && payment && payment.status === 'requested' && (
-            <Link href={`/pay/${payment.id}`} className="btn-primary w-full">{tx("Payment karein")}</Link>
+            <Link href={`/pay/${payment.id}`} className="btn-primary w-full">Pay now</Link>
           )}
           {booking.assigned_driver_id && booking.assigned_driver_id === (iAmAgent ? userId : me) && ['assigned', 'started'].includes(booking.status) && (
-            <p className="rounded-xl bg-green-50 px-3 py-2 text-xs font-semibold text-green-800">{tx("Assigned: customer ki details chat me hain.")}</p>
+            <p className="rounded-xl bg-green-50 px-3 py-2 text-xs font-semibold text-green-800">Assigned: the customer details are in the chat.</p>
           )}
           {actMsg && (
             <p className={`rounded-xl px-3 py-2 text-xs ${actMsg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>{actMsg.text}</p>
@@ -323,42 +321,42 @@ export default function ChatThreadPage() {
 
       {avail && (
         <div className="card space-y-2 p-4">
-          <p className="text-xs font-semibold text-slate-500">{tx("Khali gaadi")}{iOwnVehiclePost ? tx(" · Aapki post") : ''}</p>
-          <p className="font-bold text-slate-800">{avail.from_city}{avail.to_city ? ` → ${avail.to_city}` : tx(" → kahin bhi")}</p>
+          <p className="text-xs font-semibold text-slate-500">Free vehicle{iOwnVehiclePost ? " · Your post" : ''}</p>
+          <p className="font-bold text-slate-800">{avail.from_city}{avail.to_city ? ` → ${avail.to_city}` : " → anywhere"}</p>
           <p className="text-xs text-slate-600">
-            {formatDateTime(avail.available_from)} {" "}{tx("se")}{" "}{formatDateTime(avail.available_till)} {" "}{tx("tak")}{avail.expected_price !== null && avail.expected_price !== undefined ? tx(" · Expected {0}", [formatMoney(avail.expected_price)]) : ''}
+            {formatDateTime(avail.available_from)} {" "}to{" "}{formatDateTime(avail.available_till)} {" "}{""}{avail.expected_price !== null && avail.expected_price !== undefined ? ` · Expected ${formatMoney(avail.expected_price)}` : ''}
           </p>
           <div className="flex flex-wrap gap-2">
-            {avail.to_city && <button onClick={() => setMapOpen(true)} className="btn-ghost px-3 py-2 text-xs">{tx("Map dekhein")}</button>}
+            {avail.to_city && <button onClick={() => setMapOpen(true)} className="btn-ghost px-3 py-2 text-xs">View map</button>}
             {!iOwnVehiclePost && (
               <>
-                <button onClick={openShare} className="btn-primary px-3 py-2 text-xs">{tx("Meri booking share karein")}</button>
+                <button onClick={openShare} className="btn-primary px-3 py-2 text-xs">Share my booking</button>
                 <Link
                   href={`/bookings/new?offer=${userId}&from=${encodeURIComponent(avail.from_city)}&to=${encodeURIComponent(avail.to_city || '')}`}
                   className="btn-ghost px-3 py-2 text-xs"
                 >
-                  {tx("Nayi booking dein")}</Link>
+                  Give a new booking</Link>
               </>
             )}
           </div>
-          <p className="text-xs text-slate-500">{tx("Booking post karna zaroori nahi, aap chat karke bhi baat pakki kar sakte hain.")}</p>
+          <p className="text-xs text-slate-500">Posting a booking is not required, you can also finalize by chatting.</p>
         </div>
       )}
 
       {shareOpen && avail && !iOwnVehiclePost && (
         <div className="card space-y-2 p-4">
-          <h2 className="text-sm font-bold text-slate-800">{tx("Apni kaunsi booking bhejni hai?")}</h2>
-          {mine === undefined && <p className="text-sm text-slate-500">{tx("Load ho raha hai...")}</p>}
+          <h2 className="text-sm font-bold text-slate-800">Which of your bookings do you want to send?</h2>
+          {mine === undefined && <p className="text-sm text-slate-500">Loading...</p>}
           {mine && mine.length === 0 && (
-            <p className="text-sm text-slate-500">{tx("Aapki koi open booking nahi hai. Chat karke baat kar sakte hain ya nayi booking dein.")}</p>
+            <p className="text-sm text-slate-500">You have no open booking. You can talk in chat or post a new booking.</p>
           )}
           {(mine || []).map((b) => (
             <div key={b.id} className="flex items-center justify-between gap-2 rounded-2xl bg-surface p-3">
               <div className="min-w-0 text-sm">
-                <p className="font-semibold text-slate-800">{tx("TC")}{b.booking_no} · {b.from_city} → {b.to_city}</p>
+                <p className="font-semibold text-slate-800">TC{b.booking_no} · {b.from_city} → {b.to_city}</p>
                 <p className="text-xs text-slate-500">{formatDateTime(b.pickup_time)} · {formatMoney(b.total_amount)}</p>
               </div>
-              <button onClick={() => shareBooking(b)} disabled={sending} className="btn-primary shrink-0 px-3 py-2 text-xs">{tx("Bhejein")}</button>
+              <button onClick={() => shareBooking(b)} disabled={sending} className="btn-primary shrink-0 px-3 py-2 text-xs">Send</button>
             </div>
           ))}
         </div>
@@ -366,20 +364,20 @@ export default function ChatThreadPage() {
 
       <div className="card h-[45vh] space-y-2 overflow-y-auto bg-slate-50">
         {msgs.length === 0 && (
-          <p className="py-10 text-center text-sm text-slate-400">{tx("Abhi koi message nahi. Pehla message bhejein.")}</p>
+          <p className="py-10 text-center text-sm text-slate-400">No messages yet. Send the first message.</p>
         )}
         {msgs.map((m) => {
           const mineMsg = m.sender_id === me;
           return (
             <div key={m.id} className={`flex ${mineMsg ? 'justify-end' : 'justify-start'}`}>
               <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${mineMsg ? 'bg-brand text-white' : 'bg-white text-slate-800 shadow-sm'}`}>
-                <MessageBody body={m.body} mine={mineMsg} label={tx("Payment karein")} />
+                <MessageBody body={m.body} mine={mineMsg} label="Pay now" />
                 {m.booking_id && ctx.availability && (
                   <Link href={`/bookings/${m.booking_id}`} className={`mt-1 inline-block text-xs font-semibold underline ${mineMsg ? 'text-accent' : 'text-brand'}`}>
-                    {tx("Booking dekhein")}</Link>
+                    View booking</Link>
                 )}
                 <p className={`mt-1 text-[10px] ${mineMsg ? 'text-blue-200' : 'text-slate-400'}`}>
-                  {formatTime(m.created_at)}{mineMsg && m.read_at ? tx(" · dekha") : ''}
+                  {formatTime(m.created_at)}{mineMsg && m.read_at ? " · seen" : ''}
                 </p>
               </div>
             </div>
@@ -391,8 +389,8 @@ export default function ChatThreadPage() {
       {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
 
       <form onSubmit={send} className="flex gap-2">
-        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder={tx("Message likhein...")} maxLength={2000} />
-        <button type="submit" disabled={sending || !text.trim()} className="btn-primary">{tx("Bhejein")}</button>
+        <input className="input" value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message..." maxLength={2000} />
+        <button type="submit" disabled={sending || !text.trim()} className="btn-primary">Send</button>
       </form>
 
       <MapModal

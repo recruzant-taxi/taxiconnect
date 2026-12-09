@@ -7,7 +7,6 @@ import { useSession, useProfile } from '@/lib/hooks';
 import { BOOKING_ROLES, BOOKING_STATUS } from '@/lib/labels';
 import BookingCard from '@/components/BookingCard';
 import CardSkeleton from '@/components/Skeleton';
-import { useT } from '@/lib/i18n/provider';
 
 function Group({ title, items, render }) {
   if (!items.length) return null;
@@ -22,7 +21,6 @@ function Group({ title, items, render }) {
 }
 
 export default function MyBookingsPage() {
-  const tx = useT();
   const router = useRouter();
   const session = useSession();
   const { profile } = useProfile(session);
@@ -73,10 +71,10 @@ export default function MyBookingsPage() {
   }, [load]);
 
   if (session === undefined || (session && profile === undefined)) {
-    return <p className="py-10 text-center text-slate-500">{tx("Load ho raha hai...")}</p>;
+    return <p className="py-10 text-center text-slate-500">Loading...</p>;
   }
   if (!session) return null;
-  if (!profile) return <div className="card text-sm">{tx("Profile abhi load nahi hui. Page refresh karein.")}</div>;
+  if (!profile) return <div className="card text-sm">Profile has not loaded yet. Please refresh the page.</div>;
 
   const me = session.user.id;
   const activeTab = tab || (BOOKING_ROLES.includes(profile.role) ? 'posted' : 'received');
@@ -101,43 +99,43 @@ export default function MyBookingsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-center text-lg font-bold text-slate-800">{tx("My Bookings")}</h1>
+      <h1 className="text-center text-lg font-bold text-slate-800">My Bookings</h1>
 
       <div className="seg">
         <button className={`seg-item ${activeTab === 'posted' ? 'seg-item-on' : ''}`} onClick={() => setTab('posted')}>
-          {tx("Posted")}</button>
+          Posted</button>
         <button className={`seg-item ${activeTab === 'received' ? 'seg-item-on' : ''}`} onClick={() => setTab('received')}>
-          {tx("Received")}</button>
+          Received</button>
       </div>
 
       <div className="flex gap-2">
         <input
           className="input"
-          placeholder={tx("Booking ID ya shehar se dhundhein")}
+          placeholder="Search by booking ID or city"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
         <button onClick={() => setShowFilter((v) => !v)} className="btn-ghost shrink-0" aria-expanded={showFilter}>
-          {tx("Filter")}</button>
+          Filter</button>
       </div>
 
       {showFilter && (
         <div className="card grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="label" htmlFor="ft">{tx("Gaadi ka type")}</label>
+            <label className="label" htmlFor="ft">Vehicle type</label>
             <select id="ft" className="input" value={fType} onChange={(e) => setFType(e.target.value)}>
-              <option value="">{tx("Sab")}</option>
+              <option value="">All</option>
               {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           </div>
           <div>
-            <label className="label" htmlFor="fs">{tx("Booking status")}</label>
+            <label className="label" htmlFor="fs">Booking status</label>
             <select id="fs" className="input" value={fStatus} onChange={(e) => setFStatus(e.target.value)}>
-              <option value="">{tx("Sab")}</option>
-              {Object.entries(BOOKING_STATUS).map(([k, v]) => <option key={k} value={k}>{tx(v.text)}</option>)}
+              <option value="">All</option>
+              {Object.entries(BOOKING_STATUS).map(([k, v]) => <option key={k} value={k}>{v.text}</option>)}
             </select>
           </div>
-          <button onClick={() => { setFType(''); setFStatus(''); }} className="btn-ghost sm:col-span-2">{tx("Filter hatayein")}</button>
+          <button onClick={() => { setFType(''); setFStatus(''); }} className="btn-ghost sm:col-span-2">Clear filter</button>
         </div>
       )}
 
@@ -146,7 +144,7 @@ export default function MyBookingsPage() {
 
       {rows !== undefined && activeTab === 'posted' && (
         <>
-          {posted.length === 0 && <p className="py-10 text-center text-sm text-slate-400">{tx("Koi record nahi mila")}</p>}
+          {posted.length === 0 && <p className="py-10 text-center text-sm text-slate-400">No records found</p>}
           {posted.map((x) => (
             <BookingCard
               key={x.id}
@@ -155,8 +153,8 @@ export default function MyBookingsPage() {
               footer={
                 x.status === 'open'
                   ? reqCounts[x.id]
-                    ? tx('{0} driver ne accept kiya, assign karein', [reqCounts[x.id]])
-                    : tx('Abhi kisi driver ne accept nahi kiya')
+                    ? `${reqCounts[x.id]} driver(s) accepted, please assign`
+                    : "No driver has accepted yet"
                   : ''
               }
             />
@@ -166,10 +164,10 @@ export default function MyBookingsPage() {
 
       {rows !== undefined && activeTab === 'received' && (
         <>
-          {receivedCount === 0 && <p className="py-10 text-center text-sm text-slate-400">{tx("Koi record nahi mila")}</p>}
-          <Group title={tx("Chal rahi bookings")} items={running} render={card} />
-          <Group title={tx("Maine accept ki (assign ka intezaar)")} items={requested} render={card} />
-          <Group title={tx("Purani bookings")} items={past} render={card} />
+          {receivedCount === 0 && <p className="py-10 text-center text-sm text-slate-400">No records found</p>}
+          <Group title="Ongoing bookings" items={running} render={card} />
+          <Group title="Accepted by me (waiting for assignment)" items={requested} render={card} />
+          <Group title="Past bookings" items={past} render={card} />
         </>
       )}
     </div>

@@ -6,13 +6,11 @@ import { usePathname } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/lib/hooks';
 import { DOC_TYPES, docStatus } from '@/lib/docs';
-import { useT } from '@/lib/i18n/provider';
 
 const HIDE_ON = ['/', '/login', '/terms', '/privacy', '/documents'];
 
 // Document khatam hone se 1 mahine pehle se screen ke upar dikhta hai
 export default function ExpiryBanner() {
-  const tx = useT();
   const pathname = usePathname() || '/';
   const session = useSession();
   const uid = session?.user?.id;
@@ -43,7 +41,7 @@ export default function ExpiryBanner() {
           key: x.id,
           expired: st.state === 'expired',
           days: st.days,
-          text: `${x.vehicle_id && reg[x.vehicle_id] ? `${reg[x.vehicle_id]} ka ` : ''}${DOC_TYPES[x.doc_type]?.label || x.doc_type}`,
+          text: `${x.vehicle_id && reg[x.vehicle_id] ? `${reg[x.vehicle_id]}: ` : ''}${DOC_TYPES[x.doc_type]?.label || x.doc_type}`,
         });
       });
       out.sort((a, b) => Number(b.expired) - Number(a.expired) || a.days - b.days);
@@ -77,8 +75,8 @@ export default function ExpiryBanner() {
         role="alert"
       >
         <Link href="/documents" className="flex-1">
-          <b>{tx(first.text)}</b> {first.expired ? tx("khatam ho chuka hai") : tx("{0} din me khatam hoga", [first.days])}
-          {more > 0 ? tx(" aur {0} aur document", [more]) : ''}{tx(". Renew karwayein.")}<span className="ml-1 font-semibold underline">{tx("Documents dekhein")}</span>
+          <b>{first.text}</b> {first.expired ? "has expired" : `expires in ${first.days} days`}
+          {more > 0 ? ` and ${more} more document(s)` : ''}. Please renew it.<span className="ml-1 font-semibold underline">View documents</span>
         </Link>
         <button
           onClick={() => {
@@ -89,7 +87,7 @@ export default function ExpiryBanner() {
               // ignore
             }
           }}
-          aria-label={tx("Band karein")}
+          aria-label="Close"
           className="text-lg leading-none"
         >
           ×
