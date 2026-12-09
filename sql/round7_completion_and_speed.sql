@@ -32,12 +32,12 @@ declare
   ver boolean;
 begin
   select * into b from bookings where id = p_booking for update;
-  if not found then raise exception 'Booking nahi mili.'; end if;
+  if not found then raise exception 'Booking not found.'; end if;
   if me is null or (me <> b.agent_id and me is distinct from b.assigned_driver_id) then
-    raise exception 'Aap is booking ko poori nahi kar sakte.';
+    raise exception 'You cannot complete this booking.';
   end if;
   if b.status <> 'started' then
-    raise exception 'Trip start nahi hui ya pehle hi poori ho chuki hai.';
+    raise exception 'The trip has not started or is already completed.';
   end if;
 
   is_driver := (me = b.assigned_driver_id);
@@ -56,7 +56,7 @@ begin
     where id = p_booking;
     begin
       insert into user_notifications (user_id, kind, title, body, link)
-      values (b.agent_id, 'booking_update', 'Driver ne trip poori mark ki',
+      values (b.agent_id, 'booking_update', 'The driver marked the trip complete',
               b.from_city || ' → ' || b.to_city || ' (TC' || coalesce(b.booking_no::text, '') || ')', '/bookings/' || b.id);
     exception when others then null;
     end;
@@ -66,7 +66,7 @@ begin
     where id = p_booking;
     begin
       insert into user_notifications (user_id, kind, title, body, link)
-      values (b.assigned_driver_id, 'booking_update', 'Agent ne trip poori mark ki, drop confirm karein',
+      values (b.assigned_driver_id, 'booking_update', 'The agent marked the trip complete, please confirm the drop',
               b.from_city || ' → ' || b.to_city || ' (TC' || coalesce(b.booking_no::text, '') || ')', '/bookings/' || b.id);
     exception when others then null;
     end;
@@ -85,12 +85,12 @@ declare
   ver boolean;
 begin
   select * into b from bookings where id = p_booking for update;
-  if not found then raise exception 'Booking nahi mili.'; end if;
+  if not found then raise exception 'Booking not found.'; end if;
   if me is null or me is distinct from b.assigned_driver_id then
-    raise exception 'Sirf assigned driver drop confirm kar sakta hai.';
+    raise exception 'Only the assigned driver can confirm the drop.';
   end if;
   if b.status <> 'completed' or not b.payment_hold then
-    raise exception 'Is booking me drop confirm karne ki zarurat nahi hai.';
+    raise exception 'This booking does not need a drop confirmation.';
   end if;
   if p_lat is not null and p_lon is not null and b.to_lat is not null and b.to_lon is not null then
     dist := tc_haversine_km(p_lat, p_lon, b.to_lat, b.to_lon);
@@ -101,8 +101,8 @@ begin
   where id = p_booking;
   begin
     insert into user_notifications (user_id, kind, title, body, link)
-    values (b.agent_id, 'booking_update', 'Driver ne drop confirm kar diya',
-            'Commission 24 ghante baad release hone layak hogi (TC' || coalesce(b.booking_no::text, '') || ')', '/bookings/' || b.id);
+    values (b.agent_id, 'booking_update', 'The driver confirmed the drop',
+            'The commission will be eligible for release after 24 hours (TC' || coalesce(b.booking_no::text, '') || ')', '/bookings/' || b.id);
   exception when others then null;
   end;
   return jsonb_build_object('drop_verified', ver, 'distance_km', dist);

@@ -88,7 +88,7 @@ begin
   if new.status = 'open' then
     insert into user_notifications (user_id, kind, title, body, link)
     select s.user_id, 'new_booking',
-           'Nayi booking: ' || new.from_city || ' → ' || new.to_city,
+           'New booking: ' || new.from_city || ' → ' || new.to_city,
            case when new.trip_type = 'round_trip' then 'Round Trip' else 'One Way' end
              || ' · ID TC' || coalesce(new.booking_no::text, ''),
            '/bookings/' || new.id
@@ -109,8 +109,8 @@ language plpgsql security definer set search_path = public as $$
 begin
   insert into user_notifications (user_id, kind, title, body, link)
   select s.user_id, 'new_vehicle',
-         'Khali gaadi: ' || new.from_city || coalesce(' → ' || new.to_city, ''),
-         'Nayi khali gaadi post hui hai',
+         'Free vehicle: ' || new.from_city || coalesce(' → ' || new.to_city, ''),
+         'A new free vehicle was posted',
          '/availability'
   from notification_settings s
   where s.enabled and s.user_id <> new.driver_id;

@@ -33,7 +33,7 @@ create policy bp_select_party on booking_payments for select to authenticated
 -- helper: customer details ka chat message
 create or replace function tc_customer_text(p_booking uuid) returns text
 language sql security definer set search_path = public as $$
-  select 'Naam: ' || coalesce(nullif(customer_name, ''), '-') || E'\nMobile: ' ||
+  select 'Name: ' || coalesce(nullif(customer_name, ''), '-') || E'\nMobile: ' ||
          case when customer_phone is null or customer_phone = '' then '-'
               else '+' || substr(customer_phone, 1, 2) || ' ' || substr(customer_phone, 3) end
   from booking_private where booking_id = p_booking
@@ -46,15 +46,15 @@ language plpgsql security definer set search_path = public as $$
 declare b bookings%rowtype; me uuid := auth.uid(); pid uuid; ex booking_payments%rowtype; dname text;
 begin
   select * into b from bookings where id = p_booking for update;
-  if not found then raise exception 'Booking nahi mili.'; end if;
-  if me is null or me <> b.agent_id then raise exception 'Sirf booking post karne wala payment link bhej sakta hai.'; end if;
-  if b.status <> 'open' then raise exception 'Booking ab open nahi hai.'; end if;
-  if coalesce(b.commission, 0) <= 0 then raise exception 'Is booking me commission nahi hai, seedha assign karein.'; end if;
-  if p_driver is null or p_driver = me then raise exception 'Driver sahi nahi hai.'; end if;
+  if not found then raise exception 'Booking not found.'; end if;
+  if me is null or me <> b.agent_id then raise exception 'Only the person who posted the booking can send a payment link.'; end if;
+  if b.status <> 'open' then raise exception 'The booking is no longer open.'; end if;
+  if coalesce(b.commission, 0) <= 0 then raise exception 'This booking has no commission, so assign directly.'; end if;
+  if p_driver is null or p_driver = me then raise exception 'The driver is not valid.'; end if;
 
   select * into ex from booking_payments where booking_id = p_booking and payer_id = p_driver and status in ('requested', 'paid_held');
   if found then
-    if ex.status = 'paid_held' then raise exception 'Is driver ne payment pehle hi kar diya hai.'; end if;
+    if ex.status = 'paid_held' then raise exception 'This driver has already paid.'; end if;
     pid := ex.id;
   else
     insert into booking_payments (booking_id, payer_id, payee_id, amount)
@@ -63,11 +63,11 @@ begin
 
   insert into messages (sender_id, receiver_id, body, booking_id)
   values (me, p_driver,
-    '💳 Payment link: Commission ₹' || b.commission::bigint || ' (TC' || coalesce(b.booking_no::text, '') || '). Pay karne ke liye: /pay/' || pid,
+    '💳 Payment link: Commission ₹' || b.commission::bigint || ' (TC' || coalesce(b.booking_no::text, '') || '). To pay, open: /pay/' || pid,
     p_booking);
   begin
     insert into user_notifications (user_id, kind, title, body, link)
-    values (p_driver, 'payment_request', 'Agent ne payment link bheja',
+    values (p_driver, 'payment_request', 'The agent sent a payment link',
             'Commission ₹' || b.commission::bigint || ' · TC' || coalesce(b.booking_no::text, ''), '/pay/' || pid);
   exception when others then null;
   end;
@@ -80,20 +80,20 @@ language plpgsql security definer set search_path = public as $$
 declare p booking_payments%rowtype; b bookings%rowtype; r booking_requests%rowtype; me uuid := auth.uid(); txt text;
 begin
   select * into p from booking_payments where id = p_payment for update;
-  if not found then raise exception 'Payment nahi mila.'; end if;
-  if me is null or me <> p.payer_id then raise exception 'Yeh payment aapka nahi hai.'; end if;
-  if p.status <> 'requested' then raise exception 'Is payment par ab kuch karne ki zarurat nahi (status: %).', p.status; end if;
+  if not found then raise exception 'Payment not found.'; end if;
+  if me is null or me <> p.payer_id then raise exception 'This payment is not yours.'; end if;
+  if p.status <> 'requested' then raise exception 'Nothing more to do on this payment (status: %).', p.status; end if;
 
   select * into b from bookings where id = p.booking_id for update;
   if not found or b.status <> 'open' then
-    raise exception 'Yeh booking ab open nahi hai (kisi aur ko assign ho gayi ya cancel hui). Payment nahi liya gaya.';
+    raise exception 'This booking is no longer open (it was assigned to someone else or cancelled). The payment was not taken.';
   end if;
   select * into r from booking_requests where booking_id = p.booking_id and driver_id = me limit 1;
-  if not found then raise exception 'Pehle booking accept karein (gaadi chunkar), phir payment karein.'; end if;
+  if not found then raise exception 'First accept the booking (by choosing a vehicle), then pay.'; end if;
 
   update booking_payments set status = 'paid_held', paid_at = now(), provider_ref = 'MOCK-' || substr(p.id::text, 1, 8)
   where id = p.id;
-  update booking_payments set status = 'cancelled', note = 'Booking kisi aur driver ko mili'
+  update booking_payments set status = 'cancelled', note = 'The booking went to another driver'
   where booking_id = p.booking_id and id <> p.id and status = 'requested';
   update bookings set status = 'assigned', assigned_driver_id = me, assigned_vehicle_id = r.vehicle_id where id = p.booking_id;
 
@@ -102,7 +102,7 @@ begin
   values (b.agent_id, me, '📇 Customer details (TC' || coalesce(b.booking_no::text, '') || E')\n' || coalesce(txt, '-'), p.booking_id);
   begin
     insert into user_notifications (user_id, kind, title, body, link)
-    values (b.agent_id, 'payment_paid', 'Driver ne payment kar diya, booking assign ho gayi',
+    values (b.agent_id, 'payment_paid', 'The driver has paid and the booking is assigned',
             'TC' || coalesce(b.booking_no::text, '') || ' · ' || b.from_city || ' → ' || b.to_city, '/bookings/' || p.booking_id);
   exception when others then null;
   end;
@@ -115,8 +115,8 @@ language plpgsql security definer set search_path = public as $$
 declare b bookings%rowtype; me uuid := auth.uid();
 begin
   select * into b from bookings where id = p_booking;
-  if not found or me is null or me <> b.agent_id then raise exception 'Sirf booking post karne wala details bhej sakta hai.'; end if;
-  if b.assigned_driver_id is null or b.status not in ('assigned', 'started') then raise exception 'Pehle driver assign karein.'; end if;
+  if not found or me is null or me <> b.agent_id then raise exception 'Only the person who posted the booking can send the details.'; end if;
+  if b.assigned_driver_id is null or b.status not in ('assigned', 'started') then raise exception 'Assign a driver first.'; end if;
   if exists (select 1 from messages where booking_id = p_booking and receiver_id = b.assigned_driver_id and body like '📇 Customer details%') then
     return false;
   end if;
@@ -131,13 +131,13 @@ language plpgsql security definer set search_path = public as $$
 declare b bookings%rowtype; me uuid := auth.uid(); n integer; refunded boolean := false;
 begin
   select * into b from bookings where id = p_booking for update;
-  if not found then raise exception 'Booking nahi mili.'; end if;
-  if me is null or me <> b.agent_id then raise exception 'Sirf booking post karne wala cancel kar sakta hai.'; end if;
-  if b.status not in ('open', 'assigned') then raise exception 'Is stage par booking cancel nahi ho sakti.'; end if;
+  if not found then raise exception 'Booking not found.'; end if;
+  if me is null or me <> b.agent_id then raise exception 'Only the person who posted the booking can cancel it.'; end if;
+  if b.status not in ('open', 'assigned') then raise exception 'The booking cannot be cancelled at this stage.'; end if;
 
   perform set_booking_status(p_booking => p_booking, p_status => 'cancelled');
 
-  update booking_payments set status = 'refunded', refunded_at = now(), note = 'Agent ne booking cancel ki, payment wapas'
+  update booking_payments set status = 'refunded', refunded_at = now(), note = 'The agent cancelled the booking, payment returned'
   where booking_id = p_booking and status = 'paid_held';
   get diagnostics n = row_count;
   refunded := n > 0;
@@ -146,8 +146,8 @@ begin
   if b.assigned_driver_id is not null then
     begin
       insert into user_notifications (user_id, kind, title, body, link)
-      values (b.assigned_driver_id, 'booking_update', 'Agent ne booking cancel ki',
-              case when refunded then 'Aapka payment wapas (refund) ho jayega. ' else '' end || 'TC' || coalesce(b.booking_no::text, ''),
+      values (b.assigned_driver_id, 'booking_update', 'The agent cancelled the booking',
+              case when refunded then 'Your payment will be refunded. ' else '' end || 'TC' || coalesce(b.booking_no::text, ''),
               '/bookings/' || p_booking);
     exception when others then null;
     end;
@@ -161,19 +161,19 @@ language plpgsql security definer set search_path = public as $$
 declare b bookings%rowtype; me uuid := auth.uid(); n integer; forfeited boolean := false;
 begin
   select * into b from bookings where id = p_booking for update;
-  if not found then raise exception 'Booking nahi mili.'; end if;
-  if me is null or me is distinct from b.assigned_driver_id then raise exception 'Sirf assigned driver yeh kar sakta hai.'; end if;
-  if b.status <> 'assigned' then raise exception 'Trip start ho chuki hai, ab cancel nahi kar sakte. Dispute karein.'; end if;
+  if not found then raise exception 'Booking not found.'; end if;
+  if me is null or me is distinct from b.assigned_driver_id then raise exception 'Only the assigned driver can do this.'; end if;
+  if b.status <> 'assigned' then raise exception 'The trip has already started and cannot be cancelled now. Please raise a dispute.'; end if;
 
   update bookings set status = 'open', assigned_driver_id = null, assigned_vehicle_id = null where id = p_booking;
   delete from booking_requests where booking_id = p_booking and driver_id = me;
-  update booking_payments set status = 'forfeited', forfeited_at = now(), note = 'Driver ne cancel kiya, commission wapas nahi'
+  update booking_payments set status = 'forfeited', forfeited_at = now(), note = 'The driver cancelled, the commission is not refunded'
   where booking_id = p_booking and payer_id = me and status = 'paid_held';
   get diagnostics n = row_count;
   forfeited := n > 0;
   begin
     insert into user_notifications (user_id, kind, title, body, link)
-    values (b.agent_id, 'booking_update', 'Driver ne booking cancel ki, booking dobara open hai',
+    values (b.agent_id, 'booking_update', 'The driver withdrew from the booking, it is open again',
             'TC' || coalesce(b.booking_no::text, '') || ' · ' || b.from_city || ' → ' || b.to_city, '/bookings/' || p_booking);
   exception when others then null;
   end;
@@ -186,11 +186,11 @@ language plpgsql security definer set search_path = public as $$
 declare b bookings%rowtype; me uuid := auth.uid(); n integer;
 begin
   select * into b from bookings where id = p_booking;
-  if not found then raise exception 'Booking nahi mili.'; end if;
-  if me is null or (me <> b.agent_id and me is distinct from b.assigned_driver_id) then raise exception 'Aap is booking ke party nahi hain.'; end if;
-  if b.status <> 'completed' then raise exception 'Payment release tabhi hota hai jab trip poori ho jaye.'; end if;
+  if not found then raise exception 'Booking not found.'; end if;
+  if me is null or (me <> b.agent_id and me is distinct from b.assigned_driver_id) then raise exception 'You are not a party to this booking.'; end if;
+  if b.status <> 'completed' then raise exception 'The payment is released only after the trip is completed.'; end if;
   if not p_force and (b.release_after is null or b.release_after > now() or b.payment_hold) then
-    raise exception 'Abhi release ka time nahi hua.';
+    raise exception 'It is not time to release yet.';
   end if;
   update booking_payments set status = 'released', released_at = now()
   where booking_id = p_booking and status = 'paid_held' and provider = 'mock';
@@ -227,7 +227,7 @@ begin
   select * into b from bookings where id = new.booking_id;
   select full_name into dname from profiles where id = new.driver_id;
   insert into user_notifications (user_id, kind, title, body, link)
-  values (b.agent_id, 'booking_activity', coalesce(dname, 'Driver') || ' ne booking accept ki',
+  values (b.agent_id, 'booking_activity', coalesce(dname, 'Driver') || ' accepted the booking',
           'TC' || coalesce(b.booking_no::text, '') || ' · ' || b.from_city || ' → ' || b.to_city,
           '/messages/' || new.driver_id || '?booking=' || new.booking_id);
   return new;
@@ -250,7 +250,7 @@ begin
   end if;
   select full_name into sname from profiles where id = new.sender_id;
   insert into user_notifications (user_id, kind, title, body, link)
-  values (b.agent_id, 'booking_activity', coalesce(sname, 'Driver') || ' ne chat ki',
+  values (b.agent_id, 'booking_activity', coalesce(sname, 'Driver') || ' started a chat',
           'TC' || coalesce(b.booking_no::text, '') || ' · ' || b.from_city || ' → ' || b.to_city,
           '/messages/' || new.sender_id || '?booking=' || new.booking_id);
   return new;

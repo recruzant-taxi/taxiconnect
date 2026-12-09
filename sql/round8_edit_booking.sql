@@ -15,16 +15,16 @@ declare
   cphone text;
 begin
   select * into b from bookings where id = p_booking for update;
-  if not found then raise exception 'Booking nahi mili.'; end if;
-  if me is null or me <> b.agent_id then raise exception 'Sirf booking post karne wala ise badal sakta hai.'; end if;
-  if b.status <> 'open' then raise exception 'Driver assign hone ke baad booking badli nahi ja sakti.'; end if;
+  if not found then raise exception 'Booking not found.'; end if;
+  if me is null or me <> b.agent_id then raise exception 'Only the person who posted the booking can change it.'; end if;
+  if b.status <> 'open' then raise exception 'A booking cannot be changed after a driver is assigned.'; end if;
 
   rate := coalesce((p_data->>'driver_rate')::numeric, b.driver_rate);
   comm := coalesce((p_data->>'commission')::numeric, b.commission);
   ptime := coalesce((p_data->>'pickup_time')::timestamptz, b.pickup_time);
-  if rate <= 0 then raise exception 'Driver ka rate zero se zyada hona chahiye.'; end if;
-  if comm < 0 then raise exception 'Commission negative nahi ho sakta.'; end if;
-  if ptime <= now() then raise exception 'Pickup ka time aage ka hona chahiye.'; end if;
+  if rate <= 0 then raise exception 'The driver rate must be greater than zero.'; end if;
+  if comm < 0 then raise exception 'Commission cannot be negative.'; end if;
+  if ptime <= now() then raise exception 'The pickup time must be in the future.'; end if;
 
   begin
     select trim(both '"' from value::text)::numeric into max_pct from app_settings where key = 'max_commission_percent';
@@ -32,12 +32,12 @@ begin
   end;
   if max_pct is null then max_pct := 20; end if;
   if comm * (100 - max_pct) > rate * max_pct then
-    raise exception 'Commission total ke % percent se zyada nahi ho sakta.', max_pct;
+    raise exception 'Commission cannot be more than % percent of the total.', max_pct;
   end if;
   if comm > 0 and not exists (
     select 1 from payout_accounts where user_id = me and is_active and verified
   ) then
-    raise exception 'Commission wali booking ke liye verified payment account zaroori hai.';
+    raise exception 'A verified payment account is required for a booking with commission.';
   end if;
 
   update bookings set
@@ -74,7 +74,7 @@ begin
   begin
     select * into b from bookings where id = p_booking;
     insert into user_notifications (user_id, kind, title, body, link)
-    select r.driver_id, 'booking_update', 'Booking me badlav hua',
+    select r.driver_id, 'booking_update', 'The booking was changed',
            b.from_city || ' → ' || b.to_city || ' (TC' || coalesce(b.booking_no::text, '') || ')', '/bookings/' || p_booking
     from booking_requests r where r.booking_id = p_booking;
   exception when others then null;
