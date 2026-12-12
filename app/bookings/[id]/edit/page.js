@@ -55,6 +55,8 @@ export default function EditBookingPage() {
       pickup_time: toLocalInputValue(new Date(b.pickup_time)),
       trip_days: String(b.trip_days || 1),
       driver_rate: String(b.driver_rate ?? ''),
+      rate_type: b.rate_type || 'fixed',
+      quote_budget: b.quote_budget === null || b.quote_budget === undefined ? '' : String(b.quote_budget),
       commission: String(b.commission ?? ''),
       pickup_address: b.pickup_address || '',
       note: b.note || '',
@@ -94,7 +96,8 @@ export default function EditBookingPage() {
     }));
   }
 
-  const rate = Number(form.driver_rate) || 0;
+  const quotesMode = form.rate_type === 'quotes';
+  const rate = quotesMode ? Number(original.driver_rate) || 0 : Number(form.driver_rate) || 0;
   const comm = Number(form.commission) || 0;
   const total = rate + comm;
   const pct = total > 0 ? (comm / total) * 100 : 0;
@@ -108,7 +111,7 @@ export default function EditBookingPage() {
     if (!form.from_city.trim() || !form.to_city.trim()) return setError("Enter both: from where and to where.");
     if (rate <= 0) return setError("Enter the driver rate.");
     if (comm < 0) return setError("Commission cannot be negative.");
-    if (comm * (100 - maxPct) > rate * maxPct) {
+    if (!quotesMode && comm * (100 - maxPct) > rate * maxPct) {
       return setError(`Commission cannot be more than ${maxPct}% of the total.`);
     }
     const pickup = new Date(form.pickup_time);
@@ -153,6 +156,7 @@ export default function EditBookingPage() {
         pickup_time: pickup.toISOString(),
         trip_days: Number(form.trip_days) || 1,
         driver_rate: rate,
+        quote_budget: quotesMode ? form.quote_budget : undefined,
         commission: comm,
         note: form.note.trim(),
         customer_name: form.customer_name.trim(),
@@ -262,19 +266,30 @@ export default function EditBookingPage() {
 
         <div className="rounded-xl bg-slate-50 p-3">
           <div className="grid grid-cols-2 gap-3">
+            {quotesMode ? (
+              <div>
+                <label className="label" htmlFor="budget">Your budget (₹, optional)</label>
+                <input id="budget" type="number" min="1" inputMode="numeric" className="input" value={form.quote_budget} onChange={(e) => setField('quote_budget', e.target.value)} />
+              </div>
+            ) : (
             <div>
               <label className="label" htmlFor="rate">Driver rate (₹)</label>
               <input id="rate" type="number" min="1" inputMode="numeric" className="input" value={form.driver_rate} onChange={(e) => setField('driver_rate', e.target.value)} placeholder="1200" required />
             </div>
+            )}
             <div>
               <label className="label" htmlFor="comm">Your commission (₹)</label>
               <input id="comm" type="number" min="0" inputMode="numeric" className="input" value={form.commission} onChange={(e) => setField('commission', e.target.value)} placeholder="300" />
             </div>
           </div>
+          {quotesMode ? (
+            <p className="mt-3 text-sm text-slate-700">Commission {formatMoney(comm)}. This booking collects best quotes from drivers.</p>
+          ) : (
           <p className="mt-3 text-sm text-slate-700">
             {formatMoney(rate)} + {formatMoney(comm)} = <b className="text-lg text-slate-900">{formatMoney(total)}</b>
             <span className="ml-2 text-xs text-slate-500">(commission{" "}{pct.toFixed(0)}%, max{" "}{maxPct}%)</span>
           </p>
+          )}
         </div>
 
         {needsPayout && (

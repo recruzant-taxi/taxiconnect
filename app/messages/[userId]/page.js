@@ -8,6 +8,7 @@ import { useSession } from '@/lib/hooks';
 import { BOOKING_STATUS, UUID_RE } from '@/lib/labels';
 import { formatDateTime, formatMoney, formatTime } from '@/lib/format';
 import MapModal from '@/components/MapModal';
+import { isQuotes, effectiveRate } from '@/lib/rates';
 import { usePolling } from '@/lib/usePolling';
 
 const PAY_TEXT = {
@@ -93,7 +94,7 @@ export default function ChatThreadPage() {
     if (ctx.booking) {
       const { data } = await supabase
         .from('bookings')
-        .select('id, booking_no, status, trip_type, from_city, to_city, pickup_time, pickup_address, trip_days, total_amount, driver_rate, commission, agent_id, assigned_driver_id')
+        .select('id, booking_no, status, trip_type, from_city, to_city, pickup_time, pickup_address, trip_days, total_amount, driver_rate, commission, agent_id, assigned_driver_id, rate_type, agreed_rate, quote_budget')
         .eq('id', ctx.booking)
         .maybeSingle();
       setBooking(data);
@@ -102,7 +103,7 @@ export default function ChatThreadPage() {
         const driver = data.agent_id === meId ? userId : meId;
         const [p, r] = await Promise.all([
           supabase.from('booking_payments').select('*').eq('booking_id', ctx.booking).eq('payer_id', driver).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-          supabase.from('booking_requests').select('id, vehicle_id').eq('booking_id', ctx.booking).eq('driver_id', driver).maybeSingle(),
+          supabase.from('booking_requests').select('id, vehicle_id, quoted_rate').eq('booking_id', ctx.booking).eq('driver_id', driver).maybeSingle(),
         ]);
         setPayment(p.data || null);
         setRequest(r.data || null);
@@ -236,6 +237,7 @@ export default function ChatThreadPage() {
       return;
     }
     await supabase.rpc('share_customer_details', { p_booking: ctx.booking });
+    await supabase.rpc('set_agreed_rate', { p_booking: ctx.booking, p_request: request.id });
     setActBusy('');
     setActMsg({ type: 'ok', text: "Booking assigned. The customer details were sent to the driver in chat." });
     await Promise.all([loadBooking(), load()]);
@@ -265,8 +267,8 @@ export default function ChatThreadPage() {
           <p className="font-bold text-slate-800">{booking.from_city} {round ? '⇄' : '→'} {booking.to_city}</p>
           <p className="text-xs font-semibold text-red-500">{formatDateTime(booking.pickup_time)}</p>
           <div className="grid grid-cols-3 gap-2">
-            <div className="stat"><p className="text-sm font-bold">{formatMoney(booking.total_amount)}</p><p className="text-[11px] text-slate-500">Total</p></div>
-            <div className="stat"><p className="text-sm font-bold text-green-700">{formatMoney(booking.driver_rate)}</p><p className="text-[11px] text-slate-500">Driver rate</p></div>
+            <div className="stat"><p className="text-sm font-bold">{isQuotes(booking) ? (booking.quote_budget ? formatMoney(booking.quote_budget) : 'Open') : formatMoney(effectiveRate(booking) + Number(booking.commission || 0))}</p><p className="text-[11px] text-slate-500">{isQuotes(booking) ? 'Budget' : 'Total'}</p></div>
+            <div className="stat"><p className="text-sm font-bold text-green-700">{isQuotes(booking) ? 'Quotes' : formatMoney(effectiveRate(booking))}</p><p className="text-[11px] text-slate-500">Driver rate</p></div>
             <div className="stat"><p className="text-sm font-bold text-red-500">{formatMoney(booking.commission)}</p><p className="text-[11px] text-slate-500">Commission</p></div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -297,6 +299,9 @@ export default function ChatThreadPage() {
                   <button onClick={sendPaymentLink} disabled={actBusy === 'request_payment'} className="btn-primary px-3 py-2 text-xs">
                     {payment ? "Resend payment link" : "Share payment details"}
                   </button>
+                )}
+                {request && request.quoted_rate && (
+                  <span className="w-full text-xs font-semibold text-amber-900">Driver quote: {formatMoney(request.quoted_rate)}</span>
                 )}
                 {request ? (
                   <button onClick={assignDriver} disabled={actBusy === 'assign'} className="btn-dark px-3 py-2 text-xs">Assign</button>

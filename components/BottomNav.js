@@ -36,7 +36,7 @@ export default function BottomNav() {
     { key: 'plus' },
     { key: 'chat', label: "Chat", href: '/messages', icon: 'chat', on: pathname.startsWith('/messages') },
     { key: 'profile', label: "Profile", href: '/account', icon: 'profile',
-      on: ['/account', '/profile', '/vehicles', '/subscription', '/payout', '/commissions', '/invoices', '/admin', '/dashboard', '/documents', '/notifications']
+      on: ['/account', '/profile', '/vehicles', '/subscription', '/payout', '/commissions', '/invoices', '/admin', '/dashboard', '/documents', '/notifications', '/referrals']
         .some((x) => pathname.startsWith(x)) },
   ];
 

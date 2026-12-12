@@ -13,6 +13,7 @@ export default function LoginPage() {
   const [mode, setMode] = useState('login'); // 'login' ya 'signup'
   const [role, setRole] = useState('driver');
   const [fullName, setFullName] = useState('');
+  const [refCode, setRefCode] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -23,6 +24,11 @@ export default function LoginPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('mode') === 'signup') setMode('signup');
+    const ref = params.get('ref');
+    if (ref) {
+      setRefCode(ref.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12));
+      setMode('signup');
+    }
   }, []);
 
   // Pehle se login hai to seedha dashboard
@@ -49,7 +55,7 @@ export default function LoginPage() {
         const { data, error: err } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { role, full_name: fullName.trim() } },
+          options: { data: { role, full_name: fullName.trim(), ...(refCode.trim() ? { referral_code: refCode.trim().toUpperCase() } : {}) } },
         });
         if (err) throw err;
 
@@ -133,6 +139,17 @@ export default function LoginPage() {
                 onChange={(e) => setFullName(e.target.value)}
                 autoComplete="name"
                 required
+              />
+            </div>
+            <div>
+              <label className="label" htmlFor="refCode">Referral code (optional)</label>
+              <input
+                id="refCode"
+                className="input uppercase"
+                value={refCode}
+                onChange={(e) => setRefCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12))}
+                placeholder="e.g. 7F3A9C2"
+                autoComplete="off"
               />
             </div>
           </>

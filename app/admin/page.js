@@ -9,13 +9,19 @@ import AdminVehicles from '@/components/admin/AdminVehicles';
 import AdminPayouts from '@/components/admin/AdminPayouts';
 import AdminDisputes from '@/components/admin/AdminDisputes';
 import AdminUsers from '@/components/admin/AdminUsers';
+import AdminPlans from '@/components/admin/AdminPlans';
+import AdminChanges from '@/components/admin/AdminChanges';
+import AdminBookings from '@/components/admin/AdminBookings';
 
 const TABS = [
   { key: 'kyc', label: 'KYC' },
   { key: 'vehicles', label: 'Vehicles' },
   { key: 'payouts', label: 'Payouts' },
   { key: 'disputes', label: 'Disputes' },
+  { key: 'changes', label: 'Changes' },
   { key: 'users', label: 'Users' },
+  { key: 'bookings', label: 'Bookings' },
+  { key: 'plans', label: 'Plans & settings' },
 ];
 
 export default function AdminPage() {
@@ -33,18 +39,20 @@ export default function AdminPage() {
 
   const loadCounts = useCallback(async () => {
     const head = { count: 'exact', head: true };
-    const [k, v, a, c, d] = await Promise.all([
+    const [k, v, a, c, d, pc] = await Promise.all([
       supabase.from('profiles').select('id', head).eq('kyc_status', 'pending').neq('role', 'admin'),
       supabase.from('vehicles').select('id', head).eq('status', 'pending'),
       supabase.from('payout_accounts').select('id', head).eq('verified', false).eq('is_active', true),
       supabase.from('payout_account_changes').select('id', head).eq('status', 'pending'),
       supabase.from('disputes').select('id', head).eq('status', 'open'),
+      supabase.from('profile_change_requests').select('id', head).eq('status', 'pending'),
     ]);
     setCounts({
       kyc: k.count || 0,
       vehicles: v.count || 0,
       payouts: (a.count || 0) + (c.count || 0),
       disputes: d.count || 0,
+      changes: pc.count || 0,
     });
   }, []);
 
@@ -83,7 +91,10 @@ export default function AdminPage() {
       {tab === 'vehicles' && <AdminVehicles onChange={loadCounts} />}
       {tab === 'payouts' && <AdminPayouts adminId={session.user.id} onChange={loadCounts} />}
       {tab === 'disputes' && <AdminDisputes adminId={session.user.id} onChange={loadCounts} />}
+      {tab === 'changes' && <AdminChanges onChange={loadCounts} />}
       {tab === 'users' && <AdminUsers />}
+      {tab === 'bookings' && <AdminBookings />}
+      {tab === 'plans' && <AdminPlans />}
     </div>
   );
 }

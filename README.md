@@ -1,4 +1,4 @@
-# TaxiConnect India - Round 1 to 12
+# TaxiConnect India - Round 1 to 13
 
 Round 1: login (email + password), role chunna, profile aur KYC document upload, dashboard.
 Round 2: gaadi add karna (RC upload), khali gaadi post karna, khali gaadiyon ka board (filter ke saath).
@@ -6,6 +6,16 @@ Round 3: booking post (rate + commission), driver accept, agent assign, trip sta
 Round 5: commission paid flow (UTR proof, dono taraf ki confirmation), rating, subscription payment (Razorpay), payment account change request, admin panel, Terms aur Privacy pages.
 Round 4: free Trip Bill / GST Invoice maker (English PDF, duty slip + toll receipts merged into one PDF, share link), phone number after assign, install-as-app (PWA).
 Round 6: Taxi Sanchalak jaisa naya look (TaxiConnect ka blue + yellow theme wahi), neeche bottom navigation (Market, My Bookings, +, Chat, Profile), Market me Bookings / Khali Gaadi tabs, My Bookings me Posted / Received tabs + search + filter, naye booking cards (Total, Driver ka rate, Commission), Profile hub (/account), aur booking kholne par **Route aur km ka map**. Koi purana function hataya nahi gaya, sab Profile hub, Dashboard ya Market me mil jayenge.
+
+### Round 13 (Phase 3: admin rights, referrals, best quotes)
+- **Admin > Plans & settings:** subscription plan ka price, months per purchase aur rides per month badal sakte hain; max commission %, referral rule (3 referrals = 30 din), default vehicle/booking limits bhi.
+- **Admin > Users > Manage:** naam, phone, shehar, role, KYC status, strikes badalna; subscription din badhana/ghatana; is mahine ki rides set karna; har user ki vehicle aur open booking limit.
+- **Admin > Changes:** KYC ke baad users naam ya number badalne ki request bhejte hain (Profile page), admin approve ya reject karta hai.
+- **Admin > Bookings:** TC ID ya shehar se dhundh kar booking cancel (payment refund ke saath).
+- **Refer and earn** (`/referrals`): har user ka code aur link. Dost signup par code lagaye, uska KYC approve hote hi referral "successful". Har 3 successful par 1 mahina free (admin number badal sakta hai).
+- **Best quotes:** booking post karte waqt "Fixed rate" ya "Get best quotes". Driver accept karne se pehle apna price quote kar sakta hai (fixed booking par bhi). Agent quotes dekhta hai (sabse sasta "Best price"), assign karne par driver ka quote agreed rate ban jata hai.
+- **Suraksha:** kuch internal functions (jaise customer details wala) bina login wale bhi call kar sakte the, ab band hain.
+- **SQL:** `sql/round13_admin_referral_quotes.sql` (round12 ke baad, deploy se pehle).
 
 ### Round 12 (English only + Phase 2)
 - **Poora app English me.** Language dropdown, translation files aur har page ka translation code hata diya (app halka aur tez). Database ke messages bhi English me: `sql/round12_english_and_assigned.sql`.

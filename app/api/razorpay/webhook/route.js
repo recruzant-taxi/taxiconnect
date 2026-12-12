@@ -44,6 +44,7 @@ export async function POST(request) {
     await admin.from('payments').update({ razorpay_payment_id: paymentId }).eq('id', pay.id);
     const { error } = await admin.rpc('activate_monthly_subscription', { p_user: pay.user_id, p_payment_id: pay.id });
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    await admin.rpc('apply_plan_months_once', { p_user: pay.user_id, p_payment: String(pay.id) });
   }
   return NextResponse.json({ ok: true });
 }

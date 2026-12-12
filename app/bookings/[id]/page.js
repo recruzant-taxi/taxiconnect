@@ -14,6 +14,7 @@ import { distanceKm, getPositionOnce } from '@/lib/location';
 import { getPrimed } from '@/lib/bookingCache';
 import BookingPreview from '@/components/BookingPreview';
 import PaymentPanel from '@/components/PaymentPanel';
+import { isQuotes, effectiveRate } from '@/lib/rates';
 
 function Person({ p, fallback }) {
   if (!p) return <span>{fallback}</span>;
@@ -39,6 +40,7 @@ export default function BookingDetailPage() {
   const [msg, setMsg] = useState(null);
   const [pickVehicle, setPickVehicle] = useState('');
   const [reqMessage, setReqMessage] = useState('');
+  const [myQuote, setMyQuote] = useState('');
   const [phone, setPhone] = useState(null);
   const [nearDrop, setNearDrop] = useState(false);
 
@@ -193,8 +195,19 @@ export default function BookingDetailPage() {
     setPhone(data);
   }
 
-  const sendRequest = () =>
-    run(
+  const sendRequest = () => {
+    const raw = myQuote.trim();
+    let quote = raw === '' ? null : Number(raw);
+    if (booking.rate_type === 'quotes' && !(quote > 0)) {
+      setMsg({ type: 'err', text: 'Enter your price quote for this booking.' });
+      return Promise.resolve();
+    }
+    if (quote !== null && !(quote > 0)) {
+      setMsg({ type: 'err', text: 'Enter a valid price.' });
+      return Promise.resolve();
+    }
+    if (quote !== null && booking.rate_type !== 'quotes' && quote === Number(booking.driver_rate)) quote = null;
+    return run(
       'request',
       () =>
         supabase.from('booking_requests').insert({
@@ -202,9 +215,11 @@ export default function BookingDetailPage() {
           driver_id: me,
           vehicle_id: pickVehicle,
           message: reqMessage.trim() || null,
+          quoted_rate: quote,
         }),
       "Your request was sent to the agent."
     );
+  };
   const withdraw = (requestId) =>
     run('withdraw', () => supabase.from('booking_requests').delete().eq('id', requestId), "Request withdrawn.");
   const assign = (requestId) => {
@@ -213,7 +228,10 @@ export default function BookingDetailPage() {
       'assign',
       async () => {
         const res = await supabase.rpc('assign_booking', { p_request_id: requestId });
-        if (!res.error) await supabase.rpc('share_customer_details', { p_booking: id });
+        if (!res.error) {
+          await supabase.rpc('share_customer_details', { p_booking: id });
+          await supabase.rpc('set_agreed_rate', { p_booking: id, p_request: requestId });
+        }
         return res;
       },
       "Booking assigned. The customer details were sent to the driver in chat."
@@ -298,9 +316,19 @@ export default function BookingDetailPage() {
         {booking.note && <p className="mt-1 text-sm text-slate-500">{booking.note}</p>}
 
         <div className="mt-4 rounded-xl bg-slate-50 p-3 text-sm">
-          <div className="flex justify-between"><span className="text-slate-600">Driver rate</span><b>{formatMoney(booking.driver_rate)}</b></div>
-          <div className="flex justify-between"><span className="text-slate-600">Commission</span><b>{formatMoney(booking.commission)} <span className="font-normal text-slate-400">({pct.toFixed(0)}%)</span></b></div>
-          <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-base"><span className="font-semibold">Total</span><b className="text-brand">{formatMoney(booking.total_amount)}</b></div>
+          {isQuotes(booking) ? (
+            <>
+              <div className="flex justify-between"><span className="text-slate-600">Driver rate</span><b className="text-amber-700">Best quotes invited</b></div>
+              {booking.quote_budget && <div className="flex justify-between"><span className="text-slate-600">Agent budget</span><b>{formatMoney(booking.quote_budget)}</b></div>}
+              <div className="flex justify-between"><span className="text-slate-600">Commission</span><b>{formatMoney(booking.commission)}</b></div>
+            </>
+          ) : (
+            <>
+              <div className="flex justify-between"><span className="text-slate-600">Driver rate{booking.agreed_rate !== null && booking.agreed_rate !== undefined ? ' (agreed)' : ''}</span><b>{formatMoney(effectiveRate(booking))}</b></div>
+              <div className="flex justify-between"><span className="text-slate-600">Commission</span><b>{formatMoney(booking.commission)}</b></div>
+              <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-base"><span className="font-semibold">Total</span><b className="text-brand">{formatMoney(effectiveRate(booking) + Number(booking.commission || 0))}</b></div>
+            </>
+          )}
         </div>
       </div>
 
@@ -347,6 +375,20 @@ export default function BookingDetailPage() {
               {eligible.length === 1 && (
                 <p className="text-sm text-slate-600">Vehicle:{" "}<b>{eligible[0].reg_number}</b></p>
               )}
+              <div>
+                <label className="label" htmlFor="myquote">{booking.rate_type === 'quotes' ? 'Your price quote (₹)' : 'Your price (₹, optional)'}</label>
+                <input
+                  id="myquote"
+                  type="number"
+                  min="1"
+                  inputMode="numeric"
+                  className="input"
+                  value={myQuote}
+                  onChange={(e) => setMyQuote(e.target.value)}
+                  placeholder={booking.rate_type === 'quotes' ? 'e.g. 1500' : `Leave empty to accept ${formatMoney(booking.driver_rate)}`}
+                />
+                {booking.rate_type !== 'quotes' && <p className="mt-1 text-xs text-slate-500">You can offer a different price. The agent decides.</p>}
+              </div>
               <input
                 className="input"
                 placeholder="Short message for the agent (optional)"
@@ -384,11 +426,19 @@ export default function BookingDetailPage() {
           {requests.length === 0 && (
             <div className="card text-center text-sm text-slate-500">No driver has accepted yet.</div>
           )}
-          {requests.map((r) => {
+          {[...requests].sort((a, b) => (a.quoted_rate ?? Infinity) - (b.quoted_rate ?? Infinity)).map((r) => {
             const v = vehicles[r.vehicle_id];
+            const quoted = requests.filter((x) => x.quoted_rate > 0).map((x) => Number(x.quoted_rate));
+            const isBest = r.quoted_rate > 0 && quoted.length > 1 && Number(r.quoted_rate) === Math.min(...quoted);
             return (
               <div key={r.id} className="card text-sm">
                 <p><Person p={drivers[r.driver_id]} fallback="Driver" /></p>
+                {r.quoted_rate > 0 && (
+                  <p className="mt-1">
+                    Quote: <b>{formatMoney(r.quoted_rate)}</b>
+                    {isBest && <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-xs font-semibold text-green-800">Best price</span>}
+                  </p>
+                )}
                 {v && (
                   <p className="mt-1 text-slate-600">
                     {typeName}{v.model_name ? ` · ${v.model_name}` : ''}

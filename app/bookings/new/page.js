@@ -7,6 +7,7 @@ import { supabase } from '@/lib/supabase';
 import { useSession, useProfile } from '@/lib/hooks';
 import { FEATURE_OPTIONS, UUID_RE } from '@/lib/labels';
 import { geocode } from '@/lib/maps';
+import { placeholderRate } from '@/lib/rates';
 import { formatMoney, toLocalInputValue } from '@/lib/format';
 
 export default function NewBookingPage() {
@@ -28,6 +29,8 @@ export default function NewBookingPage() {
     trip_days: '1',
     driver_rate: '',
     commission: '',
+    rate_type: 'fixed',
+    quote_budget: '',
     pickup_address: '',
     note: '',
     customer_name: '',
@@ -99,7 +102,8 @@ export default function NewBookingPage() {
     }));
   }
 
-  const rate = Number(form.driver_rate) || 0;
+  const quotesMode = form.rate_type === 'quotes';
+  const rate = quotesMode ? placeholderRate(Number(form.commission) || 0, maxPct) : Number(form.driver_rate) || 0;
   const comm = Number(form.commission) || 0;
   const total = rate + comm;
   const pct = total > 0 ? (comm / total) * 100 : 0;
@@ -112,9 +116,9 @@ export default function NewBookingPage() {
 
     if (!form.vehicle_type_id) return setError("Select the vehicle type.");
     if (!form.from_city.trim() || !form.to_city.trim()) return setError("Enter both: from where and to where.");
-    if (rate <= 0) return setError("Enter the driver rate.");
+    if (!quotesMode && rate <= 0) return setError("Enter the driver rate.");
     if (comm < 0) return setError("Commission cannot be negative.");
-    if (comm * (100 - maxPct) > rate * maxPct) {
+    if (!quotesMode && comm * (100 - maxPct) > rate * maxPct) {
       return setError(`Commission cannot be more than ${maxPct}% of the total.`);
     }
     const pickup = new Date(form.pickup_time);
@@ -152,6 +156,8 @@ export default function NewBookingPage() {
       .insert({
         ...coords,
         trip_type: form.trip_type,
+        rate_type: form.rate_type,
+        quote_budget: quotesMode && form.quote_budget ? Number(form.quote_budget) : null,
         agent_id: session.user.id,
         vehicle_type_id: Number(form.vehicle_type_id),
         required_features: form.required_features,
@@ -287,21 +293,44 @@ export default function NewBookingPage() {
           <input id="address" className="input" value={form.pickup_address} onChange={(e) => setField('pickup_address', e.target.value)} />
         </div>
 
+        <div>
+          <span className="label">Rate</span>
+          <div className="seg" role="radiogroup" aria-label="Rate type">
+            {[['fixed', 'Fixed rate'], ['quotes', 'Get best quotes']].map(([val, label]) => (
+              <button key={val} type="button" role="radio" aria-checked={form.rate_type === val} onClick={() => setField('rate_type', val)} className={`seg-item ${form.rate_type === val ? 'seg-item-on' : ''}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {quotesMode && <p className="mt-1 text-xs text-slate-500">Drivers send their price before accepting. You compare the quotes and choose.</p>}
+        </div>
+
         <div className="rounded-xl bg-slate-50 p-3">
           <div className="grid grid-cols-2 gap-3">
+            {quotesMode ? (
+              <div>
+                <label className="label" htmlFor="budget">Your budget (₹, optional)</label>
+                <input id="budget" type="number" min="1" inputMode="numeric" className="input" value={form.quote_budget} onChange={(e) => setField('quote_budget', e.target.value)} placeholder="optional" />
+              </div>
+            ) : (
             <div>
               <label className="label" htmlFor="rate">Driver rate (₹)</label>
               <input id="rate" type="number" min="1" inputMode="numeric" className="input" value={form.driver_rate} onChange={(e) => setField('driver_rate', e.target.value)} placeholder="1200" required />
             </div>
+            )}
             <div>
               <label className="label" htmlFor="comm">Your commission (₹)</label>
               <input id="comm" type="number" min="0" inputMode="numeric" className="input" value={form.commission} onChange={(e) => setField('commission', e.target.value)} placeholder="300" />
             </div>
           </div>
+          {quotesMode ? (
+            <p className="mt-3 text-sm text-slate-700">Commission {formatMoney(comm)}. Drivers will send their best price.</p>
+          ) : (
           <p className="mt-3 text-sm text-slate-700">
             {formatMoney(rate)} + {formatMoney(comm)} = <b className="text-lg text-slate-900">{formatMoney(total)}</b>
             <span className="ml-2 text-xs text-slate-500">(commission{" "}{pct.toFixed(0)}%, max{" "}{maxPct}%)</span>
           </p>
+          )}
         </div>
 
         {needsPayout && (

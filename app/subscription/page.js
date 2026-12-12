@@ -92,7 +92,7 @@ export default function SubscriptionPage() {
         amount: order.amount,
         currency: order.currency,
         name: 'TaxiConnect India',
-        description: `${order.planName} - 1 month`,
+        description: `${order.planName} - ${Number(monthly?.duration_months || 1)} month${Number(monthly?.duration_months || 1) > 1 ? 's' : ''}`,
         order_id: order.orderId,
         prefill: { name: order.name, email: order.email },
         theme: { color: '#0B3A8F' },
@@ -159,7 +159,7 @@ export default function SubscriptionPage() {
               <p className="font-semibold text-slate-800">{monthly.name}</p>
               <p className="text-sm text-slate-500">Unlimited rides, bookings, chat and free vehicle posts</p>
             </div>
-            <p className="text-2xl font-bold text-brand">{formatMoney(monthly.price_inr)}<span className="text-sm font-normal text-slate-500">/month</span></p>
+            <p className="text-2xl font-bold text-brand">{formatMoney(monthly.price_inr)}<span className="text-sm font-normal text-slate-500">{Number(monthly.duration_months || 1) > 1 ? ` for ${monthly.duration_months} months` : '/month'}</span></p>
           </div>
           <button onClick={pay} disabled={busy || !kycOk} className="btn-primary w-full">
             {busy ? "Please wait..." : onPaid || onTrial ? "Pay for next month" : "Subscribe now"}

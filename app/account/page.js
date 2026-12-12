@@ -101,6 +101,7 @@ export default function AccountPage() {
           {!isAdmin && <Row href="/commissions" icon="💰" label="Commission" />}
           {!isAdmin && <Row href="/payout" icon="💳" label="Payment account (for commission)" />}
           <Row href="/documents" icon="📄" label="Documents and renewal" />
+          <Row href="/referrals" icon="🎁" label="Refer and earn" />
           <Row href="/notifications" icon="🔔" label="Notifications" />
           <Row href="/invoices" icon="🧾" label="Invoices and Trip Bill" />
           <Row href="/dashboard" icon="🏠" label="Dashboard" />

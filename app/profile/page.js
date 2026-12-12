@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { useSession, useProfile } from '@/lib/hooks';
@@ -19,6 +19,22 @@ export default function ProfilePage() {
   const [msg, setMsg] = useState(null); // { type: 'ok' | 'err', text }
   const [uploading, setUploading] = useState('');
   const [docMsg, setDocMsg] = useState(null);
+  const [pendingChanges, setPendingChanges] = useState([]);
+  const [showPhoneReq, setShowPhoneReq] = useState(false);
+  const [phoneReq, setPhoneReq] = useState('');
+
+  const loadPending = useCallback(async () => {
+    if (!session) return;
+    const { data } = await supabase
+      .from('profile_change_requests')
+      .select('field, new_value')
+      .eq('user_id', session.user.id)
+      .eq('status', 'pending');
+    setPendingChanges(data || []);
+  }, [session]);
+  useEffect(() => {
+    loadPending();
+  }, [loadPending]);
 
   useEffect(() => {
     if (session === null) router.replace('/login');
@@ -54,6 +70,22 @@ export default function ProfilePage() {
   const uploaded = profile.kyc_doc_urls || [];
   const kyc = KYC_LABELS[profile.kyc_status] || KYC_LABELS.pending;
 
+  async function requestPhoneChange() {
+    if (!/^[6-9]\d{9}$/.test(phoneReq)) {
+      setMsg({ type: 'err', text: 'Enter a valid 10-digit mobile number (without +91).' });
+      return;
+    }
+    const { error: rerr } = await supabase.rpc('request_profile_change', { p_field: 'phone', p_value: `91${phoneReq}` });
+    if (rerr) {
+      setMsg({ type: 'err', text: rerr.message });
+      return;
+    }
+    setMsg({ type: 'ok', text: 'Your number change was sent to the admin for approval.' });
+    setShowPhoneReq(false);
+    setPhoneReq('');
+    loadPending();
+  }
+
   function setField(name, value) {
     setForm((f) => ({ ...f, [name]: value }));
   }
@@ -71,8 +103,11 @@ export default function ProfilePage() {
       return;
     }
 
+    // KYC verify hone ke baad naam badalne ke liye admin ki approval chahiye
+    const newName = form.full_name.trim();
+    const nameChange = profile.kyc_status === 'approved' && newName !== (profile.full_name || '');
     const update = {
-      full_name: form.full_name.trim(),
+      ...(nameChange ? {} : { full_name: newName }),
       city: form.city.trim(),
       company_name: showCompany ? form.company_name.trim() || null : null,
     };
@@ -97,7 +132,17 @@ export default function ProfilePage() {
       }
       return;
     }
-    setMsg({ type: 'ok', text: "Profile saved." });
+    let note = '';
+    if (nameChange) {
+      const { error: rerr } = await supabase.rpc('request_profile_change', { p_field: 'full_name', p_value: newName });
+      if (rerr) {
+        setMsg({ type: 'err', text: rerr.message });
+        return;
+      }
+      note = ' Your name change was sent to the admin for approval.';
+      loadPending();
+    }
+    setMsg({ type: 'ok', text: `Profile saved.${note}` });
     await reload();
   }
 
@@ -211,9 +256,37 @@ export default function ProfilePage() {
           </div>
           <p className="mt-1 text-xs text-slate-500">
             {phoneLocked
-              ? "Contact admin to change the number."
+              ? "To change the number, send a request. The admin approves it."
               : "Write carefully, once saved you cannot change this yourself."}
           </p>
+          {phoneLocked && (
+            <div className="mt-2">
+              {!showPhoneReq ? (
+                <button type="button" onClick={() => setShowPhoneReq(true)} className="text-xs font-semibold text-brand underline">
+                  Request a number change
+                </button>
+              ) : (
+                <div className="flex gap-2">
+                  <input
+                    className="input"
+                    inputMode="numeric"
+                    maxLength={10}
+                    placeholder="New 10-digit number"
+                    value={phoneReq}
+                    onChange={(e) => setPhoneReq(e.target.value.replace(/\D/g, ''))}
+                  />
+                  <button type="button" onClick={requestPhoneChange} className="btn-dark shrink-0">Send</button>
+                </div>
+              )}
+            </div>
+          )}
+          {pendingChanges.length > 0 && (
+            <div className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              {pendingChanges.map((c) => (
+                <p key={c.field}>Waiting for admin approval: {c.field === 'phone' ? `mobile number → +91 ${String(c.new_value).slice(2)}` : `name → ${c.new_value}`}</p>
+              ))}
+            </div>
+          )}
         </div>
 
         {msg && (

@@ -6,6 +6,7 @@ import PwaRegister from '@/components/PwaRegister';
 import BottomNav from '@/components/BottomNav';
 import ExpiryBanner from '@/components/ExpiryBanner';
 import NavProgress from '@/components/NavProgress';
+import ReferralSync from '@/components/ReferralSync';
 
 export const metadata = {
   title: 'TaxiConnect India',
@@ -33,6 +34,7 @@ export default function RootLayout({ children }) {
     <html lang="en-IN">
       <body>
           <NavProgress />
+          <ReferralSync />
           <PwaRegister />
           <Navbar />
           <ExpiryBanner />

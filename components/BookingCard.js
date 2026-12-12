@@ -5,10 +5,14 @@ import { primeBooking } from '@/lib/bookingCache';
 import { BOOKING_STATUS, FEATURE_LABELS } from '@/lib/labels';
 import { formatDateTime, formatMoney } from '@/lib/format';
 import { distanceText } from '@/lib/location';
+import { isQuotes, effectiveRate } from '@/lib/rates';
 
 export default function BookingCard({ booking, typeName, footer, distance, actions }) {
   const st = BOOKING_STATUS[booking.status] || BOOKING_STATUS.open;
   const round = booking.trip_type === 'round_trip';
+  const quotes = isQuotes(booking);
+  const rateNow = effectiveRate(booking);
+  const totalNow = rateNow + Number(booking.commission || 0);
   const near = distance !== undefined ? distanceText(distance) : '';
   return (
     <div className="overflow-hidden rounded-3xl bg-white shadow-[0_2px_10px_rgba(11,58,143,0.08)]">
@@ -44,12 +48,13 @@ export default function BookingCard({ booking, typeName, footer, distance, actio
             {FEATURE_LABELS[k] || k}
           </span>
         ))}
+        {booking.rate_type === 'quotes' && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Best quotes</span>}
         {near && <span className="rounded-full bg-green-50 px-2.5 py-0.5 text-xs font-semibold text-green-700">📍 {near}</span>}
       </div>
 
       <div className="mt-3 grid grid-cols-3 gap-2">
-        <div className="stat"><p className="text-sm font-bold text-slate-900">{formatMoney(booking.total_amount)}</p><p className="text-[11px] text-slate-500">Total</p></div>
-        <div className="stat"><p className="text-sm font-bold text-green-700">{formatMoney(booking.driver_rate)}</p><p className="text-[11px] text-slate-500">Driver rate</p></div>
+        <div className="stat"><p className="text-sm font-bold text-slate-900">{quotes ? (booking.quote_budget ? formatMoney(booking.quote_budget) : 'Open') : formatMoney(totalNow)}</p><p className="text-[11px] text-slate-500">{quotes ? 'Budget' : 'Total'}</p></div>
+        <div className="stat"><p className="text-sm font-bold text-green-700">{quotes ? 'Send quote' : formatMoney(rateNow)}</p><p className="text-[11px] text-slate-500">Driver rate</p></div>
         <div className="stat"><p className="text-sm font-bold text-red-500">{formatMoney(booking.commission)}</p><p className="text-[11px] text-slate-500">Commission</p></div>
       </div>
       {footer && <p className="mt-2 text-xs text-slate-500">{footer}</p>}
