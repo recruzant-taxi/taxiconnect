@@ -41,13 +41,19 @@ export default function PaymentPanel({ booking, me, fallback }) {
   if (visible.length === 0) return fallback || null;
 
   const held = rows.some((r) => r.status === 'paid_held');
+  const releaseReady = Boolean(
+    booking.status === 'completed' &&
+    !booking.payment_hold &&
+    booking.release_after &&
+    new Date(booking.release_after).getTime() <= Date.now()
+  );
   async function release() {
     setBusy(true);
     setMsg(null);
-    const { error } = await supabase.rpc('mock_release', { p_booking: booking.id, p_force: true });
+    const { error } = await supabase.rpc('mock_release', { p_booking: booking.id, p_force: false });
     setBusy(false);
     if (error) return setMsg({ type: 'err', text: error.message });
-    setMsg({ type: 'ok', text: "Test: payment released to the agent." });
+    setMsg({ type: 'ok', text: "Test payment released to the agent." });
     load();
   }
 
@@ -82,9 +88,9 @@ export default function PaymentPanel({ booking, me, fallback }) {
         If the agent cancels, the payment goes back to the driver. If the driver cancels, the commission is not refunded.
       </p>
       {msg && <p className={`rounded-xl px-3 py-2 text-xs ${msg.type === 'ok' ? 'bg-green-50 text-green-700' : 'bg-red-50 text-red-700'}`}>{msg.text}</p>}
-      {held && booking.status === 'completed' && (
+      {held && releaseReady && (
         <button onClick={release} disabled={busy} className="btn-ghost w-full text-xs">
-          Test: 24 hours have passed, release the payment
+          Release test payment
         </button>
       )}
     </div>
