@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { userFromRequest } from '@/lib/serverSupabase';
 import { DOC_TYPES } from '@/lib/docs';
+import { consumeUserRateLimit, rateLimitResponse } from '@/lib/serverRateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,6 +15,13 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 export async function POST(request) {
   const user = await userFromRequest(request);
   if (!user) return NextResponse.json({ error: 'Please log in again.' }, { status: 401 });
+  const limit = await consumeUserRateLimit(user.id, 'document_extract', 8, 600);
+  if (!limit.allowed) {
+    const result = rateLimitResponse(limit);
+    return NextResponse.json({ error: result.error }, { status: result.status });
+  }
+  const contentLength = Number(request.headers.get('content-length') || 0);
+  if (contentLength > 4_500_000) return NextResponse.json({ error: 'The file is too large. Please enter the dates yourself.' }, { status: 413 });
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json({ error: 'Auto-detect is not available right now. Please enter the dates yourself.' }, { status: 503 });
   }

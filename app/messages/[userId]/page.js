@@ -149,7 +149,7 @@ export default function ChatThreadPage() {
   useEffect(() => {
     load();
   }, [load]);
-  usePolling(load, 6000);
+  usePolling(load, 10000);
 
   const count = msgs ? msgs.length : 0;
   useEffect(() => {

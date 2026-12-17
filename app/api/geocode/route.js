@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { userFromRequest } from '@/lib/serverSupabase';
 import { cleanText, geocode, hasKey } from '@/lib/serverOla';
+import { consumeUserRateLimit, rateLimitResponse } from '@/lib/serverRateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -9,6 +10,11 @@ export const dynamic = 'force-dynamic';
 export async function POST(request) {
   const user = await userFromRequest(request);
   if (!user) return NextResponse.json({ error: 'Please log in again.' }, { status: 401 });
+  const limit = await consumeUserRateLimit(user.id, 'geocode', 30, 60);
+  if (!limit.allowed) {
+    const result = rateLimitResponse(limit);
+    return NextResponse.json({ error: result.error }, { status: result.status });
+  }
   if (!hasKey()) return NextResponse.json({ error: 'Ola abhi chalu nahi hai.' }, { status: 503 });
   const body = await request.json().catch(() => null);
   const q = cleanText(body && body.q, 160);
@@ -17,7 +23,7 @@ export async function POST(request) {
     const out = await geocode(q);
     if (!out) return NextResponse.json({ error: 'Jagah nahi mili.' }, { status: 404 });
     return NextResponse.json(out);
-  } catch (e) {
-    return NextResponse.json({ error: 'Ola se jud nahi paaye.', detail: e && e.message ? e.message : '' }, { status: 502 });
+  } catch {
+    return NextResponse.json({ error: 'Ola se jud nahi paaye.' }, { status: 502 });
   }
 }

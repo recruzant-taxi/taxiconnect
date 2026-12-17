@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { adminClient, userFromRequest, paymentsConfigured } from '@/lib/serverSupabase';
 import { basicAuthHeader } from '@/lib/razorpay';
+import { consumeUserRateLimit, rateLimitResponse } from '@/lib/serverRateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -8,6 +9,11 @@ export const dynamic = 'force-dynamic';
 export async function POST(request) {
   const user = await userFromRequest(request);
   if (!user) return NextResponse.json({ error: 'Please log in again.' }, { status: 401 });
+  const limit = await consumeUserRateLimit(user.id, 'subscription_create', 5, 300);
+  if (!limit.allowed) {
+    const result = rateLimitResponse(limit);
+    return NextResponse.json({ error: result.error }, { status: result.status });
+  }
   if (!paymentsConfigured()) {
     return NextResponse.json({ error: 'Online payment is not set up yet. Please contact support.' }, { status: 503 });
   }
@@ -29,10 +35,16 @@ export async function POST(request) {
     .maybeSingle();
   if (!plan) return NextResponse.json({ error: 'Plan not found.' }, { status: 500 });
 
-  const amountPaise = Math.round(Number(plan.price_inr) * 100);
+  const priceInr = Number(plan.price_inr);
+  if (!Number.isFinite(priceInr) || priceInr <= 0) {
+    return NextResponse.json({ error: 'The subscription price is not configured correctly.' }, { status: 500 });
+  }
+  const amountPaise = Math.round(priceInr * 100);
   const keyId = process.env.RAZORPAY_KEY_ID;
 
-  const res = await fetch('https://api.razorpay.com/v1/orders', {
+  let res;
+  try {
+    res = await fetch('https://api.razorpay.com/v1/orders', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -44,10 +56,15 @@ export async function POST(request) {
       receipt: `sub_${user.id.slice(0, 8)}_${Date.now()}`,
       notes: { user_id: user.id, plan: 'monthly' },
     }),
-  });
-  const order = await res.json();
-  if (!res.ok || !order?.id) {
-    return NextResponse.json({ error: order?.error?.description || 'Could not start the payment.' }, { status: 502 });
+    signal: AbortSignal.timeout(10000),
+    cache: 'no-store',
+    });
+  } catch {
+    return NextResponse.json({ error: 'Could not connect to the payment provider. Please try again.' }, { status: 502 });
+  }
+  const order = await res.json().catch(() => null);
+  if (!res.ok || !order?.id || order.amount !== amountPaise || order.currency !== 'INR') {
+    return NextResponse.json({ error: 'Could not start the payment.' }, { status: 502 });
   }
 
   const { error: insErr } = await admin.from('payments').insert({
@@ -56,7 +73,7 @@ export async function POST(request) {
     status: 'created',
     razorpay_order_id: order.id,
   });
-  if (insErr) return NextResponse.json({ error: insErr.message }, { status: 500 });
+  if (insErr) return NextResponse.json({ error: 'Could not save the payment order. Please contact support before retrying.' }, { status: 500 });
 
   return NextResponse.json({
     orderId: order.id,

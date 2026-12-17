@@ -30,21 +30,31 @@ export async function POST(request) {
   const orderId = entity?.order_id;
   const paymentId = entity?.id;
   const okEvent = event?.event === 'payment.captured' || event?.event === 'order.paid';
-  if (!okEvent || !orderId || !paymentId) return NextResponse.json({ ok: true, ignored: true });
+  if (!okEvent || !orderId || !paymentId || entity?.status !== 'captured' || entity?.captured !== true) {
+    return NextResponse.json({ ok: true, ignored: true });
+  }
 
   const admin = adminClient();
-  const { data: pay } = await admin
+  const { data: pay, error: lookupError } = await admin
     .from('payments')
-    .select('id, user_id, status')
+    .select('id, user_id, status, amount')
     .eq('razorpay_order_id', orderId)
     .maybeSingle();
+  if (lookupError) return NextResponse.json({ error: 'Could not load the payment record.' }, { status: 500 });
   if (!pay) return NextResponse.json({ ok: true, ignored: true });
+  const expectedPaise = Math.round(Number(pay.amount) * 100);
+  if (entity.currency !== 'INR' || !Number.isFinite(expectedPaise) || entity.amount !== expectedPaise) {
+    return NextResponse.json({ error: 'Payment amount or currency mismatch.' }, { status: 400 });
+  }
 
   if (pay.status !== 'paid') {
-    await admin.from('payments').update({ razorpay_payment_id: paymentId }).eq('id', pay.id);
+    const { error: updateError } = await admin.from('payments').update({ razorpay_payment_id: paymentId }).eq('id', pay.id);
+    if (updateError) return NextResponse.json({ error: 'Could not update the payment record.' }, { status: 500 });
     const { error } = await admin.rpc('activate_monthly_subscription', { p_user: pay.user_id, p_payment_id: pay.id });
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-    await admin.rpc('apply_plan_months_once', { p_user: pay.user_id, p_payment: String(pay.id) });
+    if (error) return NextResponse.json({ error: 'Subscription activation needs support review.' }, { status: 500 });
   }
+  // Idempotent RPC: safe to retry even if payment activation succeeded earlier.
+  const { error: monthsError } = await admin.rpc('apply_plan_months_once', { p_user: pay.user_id, p_payment: String(pay.id) });
+  if (monthsError) return NextResponse.json({ error: 'Plan duration needs support review.' }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

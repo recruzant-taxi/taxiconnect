@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { userFromRequest } from '@/lib/serverSupabase';
 import { cleanText, drive, geocode, hasKey, okCoord, recall, remember } from '@/lib/serverOla';
+import { consumeUserRateLimit, rateLimitResponse } from '@/lib/serverRateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,11 @@ export const dynamic = 'force-dynamic';
 export async function POST(request) {
   const user = await userFromRequest(request);
   if (!user) return NextResponse.json({ error: 'Please log in again.' }, { status: 401 });
+  const limit = await consumeUserRateLimit(user.id, 'route_km', 20, 60);
+  if (!limit.allowed) {
+    const result = rateLimitResponse(limit);
+    return NextResponse.json({ error: result.error }, { status: result.status });
+  }
   if (!hasKey()) return NextResponse.json({ error: 'Ola km abhi chalu nahi hai.' }, { status: 503 });
 
   const body = await request.json().catch(() => null);
@@ -33,16 +39,16 @@ export async function POST(request) {
     if (!start) start = await geocode(`${from}, India`);
     const end = tc ? { lat: Number(body.toLat), lon: Number(body.toLon) } : await geocode(`${to}, India`);
     if (!start || !end) {
-      return NextResponse.json({ error: 'Ola ko jagah nahi mili.', detail: 'Ola could not find one of the places.' }, { status: 404 });
+      return NextResponse.json({ error: 'Ola ko jagah nahi mili.' }, { status: 404 });
     }
     const r = await drive(start, end);
     if (!r) {
-      return NextResponse.json({ error: 'Ola se route nahi mila.', detail: 'Ola found no road route between these places.' }, { status: 404 });
+      return NextResponse.json({ error: 'Ola se route nahi mila.' }, { status: 404 });
     }
     const value = { km: r.km, minutes: r.minutes, start, end };
     remember(cacheKey, value);
     return NextResponse.json(value);
-  } catch (e) {
-    return NextResponse.json({ error: 'Ola se km nahi mil paaya.', detail: e && e.message ? e.message : 'Could not reach Ola.' }, { status: 502 });
+  } catch {
+    return NextResponse.json({ error: 'Ola se km nahi mil paaya.' }, { status: 502 });
   }
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { userFromRequest } from '@/lib/serverSupabase';
 import { autocomplete, cleanText, hasKey, okCoord } from '@/lib/serverOla';
+import { consumeUserRateLimit, rateLimitResponse } from '@/lib/serverRateLimit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -9,6 +10,11 @@ export const dynamic = 'force-dynamic';
 export async function GET(request) {
   const user = await userFromRequest(request);
   if (!user) return NextResponse.json({ error: 'Please log in again.' }, { status: 401 });
+  const limit = await consumeUserRateLimit(user.id, 'places', 60, 60);
+  if (!limit.allowed) {
+    const result = rateLimitResponse(limit);
+    return NextResponse.json({ error: result.error }, { status: result.status });
+  }
   if (!hasKey()) return NextResponse.json({ error: 'Ola abhi chalu nahi hai.' }, { status: 503 });
   const { searchParams } = new URL(request.url);
   const q = cleanText(searchParams.get('q') || '', 80);
@@ -18,7 +24,7 @@ export async function GET(request) {
   const bias = okCoord(lat, lon) ? { lat: Number(lat), lon: Number(lon) } : null;
   try {
     return NextResponse.json({ results: await autocomplete(q, bias) });
-  } catch (e) {
-    return NextResponse.json({ error: 'Suggestions nahi mile.', detail: e && e.message ? e.message : '' }, { status: 502 });
+  } catch {
+    return NextResponse.json({ error: 'Suggestions nahi mile.' }, { status: 502 });
   }
 }
